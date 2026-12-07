@@ -3,7 +3,7 @@ title: 名詞表
 description: 本站出現的專有名詞，一次用白話講清楚。
 ---
 
-本站共收錄 **69 個**名詞。
+本站共收錄 **75 個**名詞。
 「首次出現」欄告訴你可以回到哪一章看完整說明。按 Ctrl+F 或用上方搜尋都能快速找到。
 
 ## 網站與網路基礎
@@ -52,6 +52,12 @@ description: 本站出現的專有名詞，一次用白話講清楚。
 | **nonce（交易）** | 這個帳戶送出交易的流水號，每成功送出一筆就加一，用來防止同一筆交易被重複執行。和 CSP nonce 是兩回事。 | [第 2 章 §2.7](../ch02-blockchain-basics/#abi-calldata) |
 | **燃燒地址（Burn Address）** | 沒有人持有私鑰的地址，像沒人有鑰匙的信箱；送進去的資產拿不回來，但交易資料仍公開。常見例子是 `0x000…dEaD`。UNC5342 把資料藏在送往這類地址的交易 calldata 裡。 | [第 2 章 §2.7](../ch02-blockchain-basics/#abi-calldata) |
 | **部署錢包（Deployer）** | 建立合約的錢包，常可追出同一批合約。 | [第 6 章](../ch06-cases/) |
+| **EOA（外部帳戶）** | 由私鑰控制的一般錢包，可以主動送出交易；相對的是由程式碼控制的合約帳戶。在 BscScan 上，標題寫 Address 的多半是 EOA，寫 Contract 的是合約。 | [BscScan 實戰](../bscscan-guide/) |
+| **BEP-20** | BNB Smart Chain 上的代幣規格，等同以太坊的 ERC-20。 | [BscScan 實戰](../bscscan-guide/) |
+| **Mint（鑄造）** | 憑空做出新的代幣。 | [BscScan 實戰](../bscscan-guide/) |
+| **事件（Event／Logs）** | 合約執行時對外廣播、寫在交易收據上的紀錄，方便外部程式追蹤。 | [BscScan 實戰](../bscscan-guide/) |
+| **Gwei／wei** | 手續費與代幣的小單位：1 Gwei＝十億分之一個 BNB；wei 是最小單位，1 個代幣＝10 的 18 次方個 wei。 | [BscScan 實戰](../bscscan-guide/) |
+| **Contract Creator／Funded By** | 區塊瀏覽器上「誰部署了這個合約」與「這個錢包的第一筆資金從哪來」，是追查操作者的線索。 | [BscScan 實戰](../bscscan-guide/) |
 
 ## 攻擊手法
 

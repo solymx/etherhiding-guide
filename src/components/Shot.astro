@@ -1,0 +1,48 @@
+---
+/**
+ * 標註截圖（BscScan 教學專用）。圖放在 public/images/ 下；點圖可在新分頁看原尺寸。
+ * 不限制高度，長截圖不會被縮得看不清楚。
+ */
+interface Props { src: string; alt: string; caption?: string }
+const { src, alt, caption } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const url = base + src.replace(/^\//, '');
+---
+<figure class="eg-shot">
+  <a href={url} target="_blank" rel="noopener noreferrer" title="點一下在新分頁看原尺寸">
+    <img src={url} alt={alt} loading="lazy" decoding="async" />
+  </a>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+<style>
+  .eg-shot { margin: 1.25rem 0 .5rem; text-align: center; }
+  .eg-shot img { max-width: 100%; height: auto; border-radius: .5rem; border: 1px solid var(--sl-color-gray-5); box-shadow: 0 2px 10px rgb(0 0 0 / .12); }
+  .eg-shot figcaption { font-size: .9rem; color: var(--sl-color-gray-3); margin-top: .5rem; }
+</style>
+<style is:global>
+  /* 本頁的五欄對照表（編號｜英文名｜中文意思｜看到什麼｜白話解讀）：固定欄寬、允許斷行，避免出現橫向捲軸 */
+  .sl-markdown-content table:has(thead th:nth-child(5)) { display: table; table-layout: fixed; width: 100%; font-size: .85rem; }
+  .sl-markdown-content table:has(thead th:nth-child(5)) th,
+  .sl-markdown-content table:has(thead th:nth-child(5)) td { padding: .45rem .5rem; overflow-wrap: anywhere; word-break: break-word; vertical-align: top; }
+  .sl-markdown-content table:has(thead th:nth-child(5)) th:nth-child(1) { width: 3.4rem; white-space: nowrap; text-align: center; }
+  .sl-markdown-content table:has(thead th:nth-child(5)) td:nth-child(1) { text-align: center; font-weight: 700; color: var(--sl-color-accent-high); }
+  .sl-markdown-content table:has(thead th:nth-child(5)) th:nth-child(2) { width: 20%; }
+  .sl-markdown-content table:has(thead th:nth-child(5)) th:nth-child(3) { width: 14%; }
+  .sl-markdown-content table:has(thead th:nth-child(5)) th:nth-child(4) { width: 25%; }
+  .sl-markdown-content table code { word-break: break-all; }
+  /* 手機：每一列變成一張小卡，不用左右捲動 */
+  @media (max-width: 640px) {
+    .sl-markdown-content table:has(thead th:nth-child(5)) { display: block; }
+    .sl-markdown-content table:has(thead th:nth-child(5)) thead { display: none; }
+    .sl-markdown-content table:has(thead th:nth-child(5)) tbody, 
+    .sl-markdown-content table:has(thead th:nth-child(5)) tr,
+    .sl-markdown-content table:has(thead th:nth-child(5)) td { display: block; width: auto; }
+    .sl-markdown-content table:has(thead th:nth-child(5)) tr { border: 1px solid var(--sl-color-gray-5); border-radius: .5rem; margin: .75rem 0; padding: .25rem .25rem .5rem; }
+    .sl-markdown-content table:has(thead th:nth-child(5)) td { border: 0; padding: .2rem .5rem; text-align: left !important; }
+    .sl-markdown-content table:has(thead th:nth-child(5)) td:nth-child(1) { font-size: 1.1rem; }
+    .sl-markdown-content table:has(thead th:nth-child(5)) td:nth-child(2)::before { content: '欄位：'; font-weight: 700; }
+    .sl-markdown-content table:has(thead th:nth-child(5)) td:nth-child(3)::before { content: '中文意思：'; font-weight: 700; }
+    .sl-markdown-content table:has(thead th:nth-child(5)) td:nth-child(4)::before { content: '這個合約上看到：'; font-weight: 700; }
+    .sl-markdown-content table:has(thead th:nth-child(5)) td:nth-child(5)::before { content: '白話解讀：'; font-weight: 700; }
+  }
+</style>
