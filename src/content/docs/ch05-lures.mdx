@@ -34,6 +34,10 @@ ClearFake 早期的做法是：被入侵網站整頁被一個看起來很像 Chr
 - 下載的檔名看起來像 `ChromeSetup.exe`，但其實混用了長得很像的其他語言字母（例如西里爾字母的 о、е），也就是 <Term d="長得幾乎一樣、但其實是不同字元的字母，例如拉丁字母 o 和西里爾字母 о。常用來偽裝檔名或網址。">同形字（homoglyph）</Term>（Guardio，2023）。
 - 下載後執行的是 <Term d="專門偷密碼、瀏覽器 Cookie、加密貨幣錢包等資料的惡意程式，英文叫 infostealer。">資訊竊取程式</Term>，例如 RedLine、Amadey、Lumma（SoL 講義整理自 Guardio、McEoin）。
 
+<Aside type="tip" title="想看更完整的 ClearFake 故事？">
+ClearFake 的名字由來、2023 到 2026 年的演變、以及 Google GTIG 命名的 CLEARSHORT，都整理在[補充頁：ClearFake、ClickFix、CLEARSHORT 詳解](../clearfake-clickfix/)。
+</Aside>
+
 **怎麼識破？** 瀏覽器的更新會由瀏覽器自己處理（或由公司統一派送），**絕對不會**是你正在看的新聞網站突然叫你下載安裝檔。講義引用 KrebsOnSecurity 一再強調的原則：**不是你主動去找的安裝檔，就不要裝。**
 
 ## 5.2　誘餌二：ClickFix 假驗證（2024 年起大量出現）
@@ -54,6 +58,10 @@ ClearFake 早期的做法是：被入侵網站整頁被一個看起來很像 Chr
 在 EtherHiding 這條線上，這段誘餌內容往往就是從**區塊鏈合約**裡讀出來的：Google GTIG 描述 UNC5142 的 CLEARSHORT 落地頁就是用 ClickFix；Trend Micro 與 Netskope 在 2026 年也看到 BSC 測試網合約回傳 ClickFix 畫面。
 
 Microsoft 提到，ClickFix 最常見的最終惡意程式是資訊竊取程式 Lumma Stealer，也有遠端控制木馬等；2025 年 6 月還有針對 macOS 的 ClickFix 活動散布 AMOS 竊密程式。
+
+<Aside type="tip" title="想看 ClickFix 的完整解說？">
+誰最先用、被害人會看到什麼畫面、完整攻擊鏈，以及企業怎麼用群組原則與 RunMRU 防守，見[補充頁：ClearFake、ClickFix、CLEARSHORT 詳解](../clearfake-clickfix/)。
+</Aside>
 
 **怎麼識破？** 一句話：**任何網頁要你「按 Win+R、貼上、Enter」或「打開終端機貼指令」，一律關掉。** 沒有任何正規的 CAPTCHA 或 Cloudflare 驗證會這樣做。
 

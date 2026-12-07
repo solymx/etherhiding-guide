@@ -1,0 +1,8 @@
+flowchart TB
+  S1["① 打開被入侵的網站<br/>頁面一開始正常載入"] --> S2["② 偷塞的 JavaScript 啟動"]
+  S2 --> S3["③ 取得下一步內容<br/>早期：雲端服務<br/>後來：區塊鏈合約"]
+  S3 --> S4["④ 整頁被蓋上<br/>「Chrome 需要更新」"]
+  S4 --> S5["⑤ 你點「更新」<br/>下載安裝檔"]
+  S5 --> S6["⑥ 你親手執行<br/>載入器或竊密程式上線"]
+  style S4 fill:#fef3c7,stroke:#b45309
+  style S6 fill:#fee2e2,stroke:#b91c1c

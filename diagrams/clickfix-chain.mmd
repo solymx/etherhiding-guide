@@ -1,0 +1,17 @@
+sequenceDiagram
+  autonumber
+  actor U as 你（訪客）
+  participant S as 被入侵的網站
+  participant R as 公開 RPC／區塊鏈合約
+  participant L as 誘餌頁與檔案來源
+  U->>S: 打開一個平常的網頁
+  S-->>U: 網頁＋偷塞進去的小段 JavaScript
+  Note over U,S: 你什麼都沒點，這一步已經開始
+  U->>R: eth_call 只讀查詢（不上鏈、不留讀取紀錄）
+  R-->>U: 回傳誘餌內容或下一個網址
+  U->>L: 載入假的人機驗證畫面
+  L-->>U: 驗證畫面（指令已被偷偷寫進剪貼簿）
+  Note over U: 你看到：請按 Win+R、Ctrl+V、Enter<br/>你照做，親手執行剪貼簿裡的指令（內容已移除）
+  U->>L: 下載小型腳本，再交給 PowerShell
+  L-->>U: 加密資料塊（常偽裝成影音檔）
+  Note over U: 在記憶體解開，資訊竊取程式上線

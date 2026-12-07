@@ -1,0 +1,22 @@
+flowchart TB
+  EH["EtherHiding<br/>技術：把下一步內容<br/>藏在區塊鏈合約"]
+  CF["ClearFake<br/>活動／框架（2023 起）<br/>GTIG 寫作 CLEARFAKE"]
+  CS["CLEARSHORT<br/>GTIG 的命名<br/>CLEARFAKE 的演進版"]
+  UP["假瀏覽器更新<br/>叫你下載安裝檔"]
+  CX["ClickFix<br/>叫你貼上並執行指令"]
+  ST["資訊竊取程式<br/>Lumma、Vidar、ATOMIC…"]
+  OT["其他行為者的 ClickFix<br/>釣魚信、惡意廣告、文件<br/>不一定用到區塊鏈"]
+  EH -.->|"供應下一步內容"| CF
+  EH -.->|"供應下一步內容"| CS
+  CF -->|"演進（GTIG）"| CS
+  CF -->|"早期誘餌"| UP
+  CF -->|"2024 年中起"| CX
+  CS -->|"誘餌"| CX
+  OT -.-> CX
+  UP --> ST
+  CX --> ST
+  style EH fill:#f1f5f9,stroke:#334155
+  style CF fill:#e0f2fe,stroke:#0e7490
+  style CS fill:#fef3c7,stroke:#b45309
+  style CX fill:#fee2e2,stroke:#b91c1c
+  style OT fill:#fff,stroke:#64748b,stroke-dasharray: 5 5

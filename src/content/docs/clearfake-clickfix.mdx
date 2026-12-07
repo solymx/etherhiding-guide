@@ -1,0 +1,256 @@
+---
+title: 補充　ClearFake、ClickFix、CLEARSHORT 詳解
+description: 用白話講清楚三個常被混在一起的名詞：它們各是什麼、誰取的名、怎麼演進、被害人會看到什麼、怎麼認出來，以及個人與企業怎麼防。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '<strong>ClearFake</strong> 是 2023 年起的「假瀏覽器更新」攻擊活動（惡意 JavaScript 框架）；<strong>ClickFix</strong> 是一種騙你<strong>自己貼上並執行指令</strong>的話術；<strong>CLEARSHORT</strong> 是 Google GTIG 給 ClearFake 後期演進版下載器取的名字。',
+  '三者關係：ClearFake 先用「假更新」騙人，2024 年中起改用 ClickFix；GTIG 把改用 ClickFix 的演進版稱為 CLEARSHORT。<strong>EtherHiding 只是它們把下一步內容藏在區塊鏈上的方法</strong>。',
+  '最重要的防線只有一句：<strong>網頁要你按 Win+R、貼上、Enter，一律關掉。</strong>',
+]} />
+
+<Analogy title="同一家詐騙店的招牌、話術與新櫃檯">
+想像一家專門騙人的連鎖店。
+
+- **ClearFake** 是這家店的**招牌名字**（最早由研究員 McEoin 取名，因為它的程式碼大部分沒有故意弄亂，「清清楚楚」）。
+- **ClickFix** 是店員的**話術**：「系統出了點小問題，照我說的念一段咒語就好。」咒語其實已經偷偷放在你手上。這套話術不是這家店專屬，別家騙子也在用。
+- **CLEARSHORT** 是 Google 的研究團隊替這家店**換新櫃檯後**取的名字：舊櫃檯賣的是「假更新」，新櫃檯改用 ClickFix 話術。
+- **EtherHiding** 是這家店把「下一步的指示」藏在 **公共佈告欄**（也就是區塊鏈）上的做法，所以店面被查封，佈告欄上的內容還在。
+
+這只是幫助理解的比喻，細節都以下面的公開報告為準。
+</Analogy>
+
+## 先看全貌：三個詞在哪一層？
+
+<Figure src="diagrams/clear-family-map.svg" alt="關係圖：最上方是 EtherHiding 技術，負責供應下一步內容給 ClearFake 與 CLEARSHORT。ClearFake 早期的誘餌是假瀏覽器更新，2024 年中起也使用 ClickFix；CLEARSHORT 是 GTIG 對 CLEARFAKE 演進版的稱呼，誘餌是 ClickFix。其他行為者也會用 ClickFix，不一定用到區塊鏈。假更新與 ClickFix 最後都導向資訊竊取程式。" caption="圖　ClearFake、CLEARSHORT、ClickFix 與 EtherHiding 的關係" source="Google GTIG（2025-10-16）、Sekoia（2025-03-18）、Proofpoint（2024-11-18）、Microsoft（2025-08-21）" />
+
+| | ClearFake | ClickFix | CLEARSHORT |
+|---|---|---|---|
+| **它是什麼** | 一個攻擊**活動**，也是被塞進網站的惡意 JavaScript **框架**（Sekoia） | 一種**社交工程話術**（用假驗證、假錯誤騙你自己執行指令） | GTIG 對 UNC5142 所用**多階段 JavaScript 下載器**的命名 |
+| **誰取的名、何時** | Randy McEoin，2023-08-06 | 2024 年已有報告使用此名（Proofpoint 2024-11-18 的報告已使用）；**最早是誰取的名，本站查不到** | Google GTIG／Mandiant，2025-10-16 發表 |
+| **跟 EtherHiding 的關係** | McEoin 稱它是第一個被觀察到使用 EtherHiding 的活動；Sekoia 記錄 2023 年 10 月起採用 | 沒有必然關係；只有部分活動把誘餌內容放在區塊鏈上 | 使用 EtherHiding（BSC 智慧合約）取得落地頁 |
+| **受害者看到什麼** | 早期：整頁被「Chrome 要更新」蓋住；後期：ClickFix 假驗證 | 假驗證、假錯誤、假文件預覽，指示你貼上並執行指令 | ClickFix 風格落地頁（假 reCAPTCHA、假 Cloudflare 錯誤、「反機器人驗證」等） |
+| **最後落地** | 資訊竊取程式（RedLine、Amadey、Lumma、Vidar 等） | 以資訊竊取程式最常見（Microsoft：Lumma），也有遠端控制木馬 | 資訊竊取程式（ATOMIC、VIDAR、LUMMAC.V2、RADTHIEF 等；GTIG 不把它們歸給 UNC5142） |
+
+## ClearFake：假瀏覽器更新（2023 起）
+
+### 它是什麼、怎麼來的
+
+- 研究員 Randy McEoin 在 **2023-08-06** 的分析中，把一個他追蹤中的「假更新」活動取名為 ClearFake，並寫道：在他看到別人先前用過的名字之前，先這樣稱呼它；取名理由是**大部分 JavaScript 沒有被混淆**，變數名稱都「in the clear」（一目了然）。他估計活動約從 **2023-07-19** 開始，用公開搜尋至少找到 **434 個**被感染網站。
+- KrebsOnSecurity（2023-10-18）與 Guardio Labs（2023-10-13）都沿用這個名字。Sekoia 後來把 ClearFake 描述為「部署在被入侵網站上、以『路過下載』方式散布惡意程式的惡意 JavaScript 框架」。
+- **路過下載（drive-by download）**：你什麼都沒做，只是打開一個被動過手腳的網頁，就被帶往下載或誘騙畫面。
+
+<Aside type="note" title="ClearFake 與 UNC5142 的關係">
+Google GTIG 把 CLEARFAKE（以及後來的 CLEARSHORT）描述成 **UNC5142** 這個行為者叢集使用的下載器；ClearFake 這個名字則是 McEoin 對「活動」取的名字。兩者是否完全是同一批人、有沒有其他人也在用同一套程式，**本站查到的公開報告沒有明確說法**，所以第 6 章與本頁都分開描述：<strong>技術（EtherHiding）／活動（ClearFake）／行為者（UNC5142）</strong>。
+</Aside>
+
+### 被害人會看到什麼（早期的假更新）
+
+<Figure src="illustrations/clearfake-fake-update.svg" alt="示意圖：瀏覽器網址列顯示的是一個普通新聞網站，整個頁面被一個「您的瀏覽器需要更新」的視窗蓋住，視窗中央有「立即更新」按鈕和一個叫 ChromeSetup.exe 的安裝檔。三個紅旗標註：網址仍是原網站、瀏覽器更新不會由網頁蓋住畫面叫你裝、要你下載並執行安裝檔且檔名可能混入相似字母。" caption="圖　假瀏覽器更新畫面（示意圖／詐騙畫面範例，本站自繪，非真實畫面）" source="McEoin（2023-08-06）、Guardio Labs（2023-10-13）" />
+
+McEoin 描述：頁面一開始正常載入，接著「整個頁面被一個要你更新 Chrome 的行動呼籲接管」。Krebs 補充：畫面會針對你用的瀏覽器改變（用 Chrome 就跳 Chrome 更新），McEoin 與 Guardio 則記錄到：下載的檔名看似 `ChromeSetup.exe`，但混用了外觀相似的其他語言字母（同形字）。
+
+### 步驟（早期版本）
+
+<Figure src="diagrams/clearfake-update-chain.svg" alt="流程圖：打開被入侵的網站、偷塞的 JavaScript 啟動、取得下一步內容（早期從雲端服務，後來從區塊鏈合約）、整頁被蓋上 Chrome 需要更新、你點更新下載安裝檔、你親手執行後載入器或竊密程式上線。" caption="圖　ClearFake 假更新流程" source="McEoin（2023）、Sekoia（2025-03-18）、Guardio Labs（2023）" />
+
+1. 站長的網站被入侵（GTIG 觀察 UNC5142 主要入侵有漏洞的 WordPress），首頁被塞進一小段 JavaScript。
+2. 早期這段程式會到攻擊者的伺服器抓下一段內容：McEoin 看到的是放在 Cloudflare Workers 上；Guardio 記錄到攻擊者在這個位置被封鎖後，**改搬到區塊鏈**。2023 年 10 月起 ClearFake 開始用 EtherHiding（Sekoia），這就是第 4 章的內容。
+3. 取得的內容會把整頁蓋上假更新畫面。
+4. 你點下去，下載到安裝檔；**你親手執行**後才中毒。Sekoia 整理的歷史：2023～2024 年的 ClearFake 讓 Windows 電腦先裝上 Amadey、IDAT Loader、HijackLoader 等「載入器」，再接著裝 Lumma、Stealc 等竊密程式；macOS 使用者則遇到 AMOS 竊密程式。
+
+### 2024 年中：從假更新換成 ClickFix
+
+Sekoia 指出，ClearFake 在 **2024 年 5 月**前後開始採用 ClickFix，**6 月**的變種把畫面改成「瀏覽器警示彈窗」，騙人執行 PowerShell 指令「修復問題」；他們發現這個誘餌針對 **44 種語言**，涵蓋 Chrome、Firefox、Opera 瀏覽器，當時散布的是 Lumma Stealer。Proofpoint（2024-11-18）也寫到，ClickFix「今年稍早」就出現在 TA571（初始存取仲介）與 ClearFake 的活動中。
+
+### 2024 年底～2025：更像「驗證」的誘餌
+
+Sekoia 發現從 **2024 年 12 月**起，ClearFake 加入假 reCAPTCHA 與 Cloudflare Turnstile 驗證，以及「驗證失敗：網路錯誤，可能是 DNS 不穩」之類的假技術問題；並指出內容（程式、AES 金鑰、誘餌網址、要貼的指令）都存放在 BSC 智慧合約裡，ClickFix 的 HTML 也被加密後放在 Cloudflare Pages。2025 年 2 月的版本會導向 Emmenhtal Loader，最後落地 Lumma Stealer；2025 年 1 月也觀察到 Vidar Stealer。
+
+### 仍在活動嗎？
+
+McEoin 在 **2026-09-09** 的文章中寫道，他仍能用 urlscan 找到 ClearFake 感染的網站，並強調這個活動是「第一個被觀察到使用 EtherHiding 的」。他也提醒：許多被感染的網站同時被其他無關的惡意程式（文中舉 ErrTraffic、KongTuke、JunkyTDS）感染，哪一個先發作要看誰先跑。
+
+## ClickFix：騙你自己貼上並執行（2024 起爆發）
+
+### 它是什麼
+
+<Term d="一種社交工程手法：用假的人機驗證、假錯誤訊息或假文件，誘騙使用者自己把惡意指令貼到「執行」視窗、終端機或 PowerShell 並執行。名稱來自「Click（點擊）＋Fix（修復）」：畫面看起來像在幫你修好一個小問題。">ClickFix</Term> 的核心只有一件事：**讓你親手把指令跑起來**。Microsoft 的定義是：它利用人們「想順手解決小技術問題」或「想通過人機驗證」的心態，給你一連串點擊、複製、貼上並在 Windows「執行」視窗、Windows Terminal 或 PowerShell 裡執行指令的指示。
+
+### 誰、什麼時候
+
+- Proofpoint（2024-11-18）：ClickFix「今年稍早」首見於初始存取仲介 TA571 與 ClearFake 的活動，之後擴散到許多行為者；來源可以是被入侵網站、文件、HTML 附件、惡意網址。他們看到的最終惡意程式包括 AsyncRAT、Danabot、DarkGate、Lumma Stealer、NetSupport 等。
+- Microsoft（2025-08-21）：從 **2024 年初**起就協助多個客戶處理這類攻擊，現在**每天**鎖定全球數千台企業與個人裝置；最常見的最終惡意程式是 Lumma Stealer，Windows 與 macOS 都有受害者；也觀察到有人從 **2024 年底**起在駭客論壇販售 ClickFix 製作工具（俗稱「Win + R」）。
+- **「ClickFix」這個名字最早是誰取的？本站查不到，不亂寫。** 上述兩份報告都已把它當作通用名稱使用。
+
+### 被害人會看到什麼
+
+<Figure src="illustrations/clickfix-fake-verify.svg" alt="示意圖：左邊是一張假的人機驗證卡片，顯示「驗證失敗：網路錯誤」與假驗證編號，並指示三個步驟：按 Win 加 R、按 Ctrl 加 V、按 Enter。右邊是 Windows 的執行視窗，開啟欄位裡貼上的是被移除內容的指令。三個紅旗：真正的驗證不會要你開執行視窗；你貼上的是網頁偷偷放進剪貼簿的指令；看不懂就不要按 Enter。" caption="圖　ClickFix 假驗證畫面與三個動作（示意圖／詐騙畫面範例，本站自繪，指令內容已移除）" source="Microsoft（2025-08-21）、Sekoia（2025-03-18）、Proofpoint（2024-11-18）" />
+
+Microsoft 整理過的誘餌外觀演變：
+
+- **早期**（2024）：模仿 Google 的「Aw, Snap!」當機錯誤、Word Online 缺少擴充功能的訊息。
+- **後來**：假的 reCAPTCHA、假的 Cloudflare Turnstile（「Verify you are human」）、假的 Discord 驗證頁。
+- Proofpoint 補充：ClickFix 的「假 CAPTCHA」版本很多源自一個公開的教育用工具「reCAPTCHA Phish」（2024 年 9 月中公開），電郵中偽裝成軟體更新通知、Word 文件錯誤、GitHub 通知（2024-09-18 事件）也都出現過。
+
+### 步驟
+
+<Steps>
+1. 你因為網站、釣魚信、惡意廣告或文件，看到一個「需要驗證」或「發生錯誤」的畫面。
+2. 你按下「我不是機器人」或「修復」之類的按鈕；**同時網頁用 JavaScript 把指令寫進你的剪貼簿**（Microsoft 觀察到的程式碼是 `navigator.clipboard.writeText`）。
+3. 畫面指示你按 <kbd>Win</kbd>＋<kbd>R</kbd> 打開「執行」，再 <kbd>Ctrl</kbd>＋<kbd>V</kbd> 貼上、<kbd>Enter</kbd> 執行。（macOS 的版本則是要你開「終端機」貼上，Microsoft 提到 2025 年 6 月有針對 macOS、散布 AMOS 竊密程式的活動。）
+4. 指令通常是類似 `powershell -w hidden ... [已移除]` 的形式：在背景用 PowerShell 或 `mshta` 去下載下一段程式，最後裝上資訊竊取程式。
+</Steps>
+
+<Aside type="caution" title="為什麼這招這麼有效？">
+Microsoft 的解釋：ClickFix 靠**人**去啟動惡意指令，所以可能繞過傳統的自動化防護。他們也判斷，攻擊者是賭多數人不熟悉「執行」視窗是做什麼用的（系統管理員才常用）。他們還指出，早期誘餌要你貼進 Windows Terminal 或 PowerShell，但多行貼上時會跳警告而嚇退一些人，所以攻擊者後來改成叫你貼進「執行」視窗。
+</Aside>
+
+<Aside type="danger" title="本站不提供可執行的內容">
+本頁的指令範例一律以 <code>[已移除]</code> 取代，也不放真實網址或載荷。想了解偵測方式請看下方「企業怎麼防」，想了解整體原理請看第 5、8 章。
+</Aside>
+
+## CLEARSHORT：GTIG 對「演進版下載器」的命名
+
+### GTIG 怎麼說
+
+Google GTIG（2025-10-16）把 UNC5142 的感染鏈拆成幾個零件：**CLEARSHORT**（多階段 JavaScript 下載器）、被入侵的 WordPress 網站、BSC 智慧合約，以及 EtherHiding 技術。GTIG 的描述是：
+
+- 第一階段是被注入網站的 JavaScript，負責到惡意智慧合約取得第二階段；
+- 智慧合約再去外部攻擊者控制的伺服器取得下一階段，也就是 **CLEARSHORT 落地頁**；
+- 這個落地頁使用 ClickFix，誘騙受害者用 Windows「執行」視窗跑惡意指令；
+- **「CLEARSHORT 是 CLEARFAKE 下載器的演進」**：UNC5142 從 2023 年底到 2024 年中使用 CLEARFAKE（一個偽裝成 Google Chrome 更新通知的惡意 JavaScript 框架）；之後換成 CLEARSHORT。
+
+<Aside type="note" title="名稱的來由與各家叫法">
+GTIG 的文章**沒有說明 CLEARSHORT 為什麼叫 short**，本站查不到，不推測。另外，同一時期 Sekoia（2025-03）把使用 BSC 與假 CAPTCHA 的新變種仍稱為「ClearFake 的新變種」，並沒有使用 CLEARSHORT 這個名字。所以看報告時要知道：**CLEARSHORT 是 GTIG 的用語，其他廠商可能還是叫 ClearFake。**
+</Aside>
+
+### 誘餌怎麼演變（GTIG）
+
+| 時間 | GTIG 描述的重點 |
+|---|---|
+| 2024 年 5 月 | 單一智慧合約；假 Chrome 更新誘餌（使用 .shop 網域，內容以 Base64 編碼） |
+| 2024 年 11 月 | 改為**三層智慧合約**（第 4 章）；落地頁改放在 Cloudflare Pages（`*.pages.dev`）；內容改用 AES-GCM 加密 |
+| 2025 年 1 月 | 新增假「資料隱私同意」與假 reCAPTCHA 誘餌；散布 ATOMIC（macOS）、VIDAR |
+| 2025 年 2～3 月 | 新增模仿 Cloudflare「異常網路流量」錯誤的誘餌（GTIG 的表格寫 2 月，內文寫 3 月，兩處不一致）；3 月起散布 RADTHIEF、LUMMAC.V2 |
+| 2025 年 5 月 | 新增「反機器人驗證（Anti-Bot Verification）」誘餌，有 Windows 與 macOS 版本 |
+
+規模與近況（GTIG）：截至 **2025 年 6 月**，約 **14,000** 個網頁含有符合 UNC5142 風格的注入程式；GTIG 最後看到的鏈上更新是 **2025 年 7 月 23 日**，之後未再觀察到 UNC5142 活動，「可能是暫停或改變作法」。GTIG 同時強調，**最終的竊密程式不直接歸給 UNC5142**，因為可能是代別人散布。
+
+### 貼上指令之後發生什麼（GTIG 的歸納）
+
+GTIG 整理 2025 年起的感染鏈，是穩定重複的**四階段**：
+
+1. **第一階段小程式（dropper）**：幾乎都是執行遠端的 HTML Application（`.hta`），常偽裝成別的副檔名（例如 `.xll`）；`.hta` 在瀏覽器的安全隔離之外執行。
+2. **PowerShell 載入器**：負責閃避偵測，並下載最終載荷。
+3. **濫用正規服務**：把加密資料塊放在 GitHub、MediaFire 這類正規檔案空間，混進正常流量。
+4. **在記憶體中執行**：資料塊偽裝成 `.mp4`、`.wav`、`.dat` 等檔案，PowerShell 載入器下載後在記憶體解密並執行（常是 .NET 載入器），**不把解密後的惡意程式寫到磁碟**。
+
+早期版本的第一階段小程式網址是直接寫死在誘餌的指令裡；2025 年 1 月起改放加密資料塊；**2025 年 2 月起**，CLEARSHORT 腳本改成對第三層智慧合約發 `eth_call`，由合約動態提供第一階段的網址。macOS 方面，2025 年 2 月與 4 月 GTIG 都看到散布 ATOMIC 竊密程式，2 月的誘餌明寫「Instructions For MacOS」，4 月的幾乎與 Windows 版相同。
+
+## 完整流程：從打開網頁到竊密程式上線
+
+<Figure src="diagrams/clickfix-chain.svg" alt="循序圖：你打開一個平常的網頁；網站回傳網頁與偷塞的 JavaScript；瀏覽器對區塊鏈合約發 eth_call 取回誘餌內容或網址；載入假的人機驗證畫面，指令被偷偷寫進剪貼簿；你照指示按 Win+R、Ctrl+V、Enter 親手執行；下載小型腳本交給 PowerShell；取得加密資料塊並在記憶體解開，資訊竊取程式上線。" caption="圖　EtherHiding 加 ClickFix 的典型攻擊鏈（概念圖，指令與網址均已省略）" source="Google GTIG（2025-10-16）、Microsoft（2025-08-21、2025-05-21）、Sekoia（2025-03-18）" />
+
+## 時間軸：兩個詞怎麼交會
+
+<Figure src="diagrams/clear-family-timeline.svg" alt="時間軸：2023 年 7 月 19 日 ClearFake 開始；2023 年 8 月 6 日 McEoin 取名；2023 年 10 月 Guardio 公開 EtherHiding；2024 年初 ClickFix 出現；2024 年 5、6 月 ClearFake 改用 ClickFix；2024 年 11 月三層合約；2024 年 12 月起假 reCAPTCHA 與 Turnstile；2025 年 1 到 5 月多種新誘餌；2025 年 7 月 23 日 GTIG 看到的最後一次鏈上更新；2026 年 9 月 9 日 McEoin 仍記錄到 ClearFake。" caption="圖　ClearFake、ClickFix、CLEARSHORT 重點時間軸" source="McEoin（2023、2026）、Guardio Labs（2023）、Sekoia（2025）、Google GTIG（2025）、Microsoft（2025）、Proofpoint（2024）" />
+
+## 真實案例
+
+| 時間 | 案例 | 重點 | 來源 |
+|---|---|---|---|
+| 2023-07～08 | ClearFake 假 Chrome 更新 | 至少 434 個感染網站；下載的偽裝安裝檔導向 Amadey | McEoin |
+| 2024-06 | ClearFake 的 ClickFix 變種 | 44 種語言、散布 Lumma Stealer | Sekoia |
+| 2025-01～05 | UNC5142／CLEARSHORT | 多種落地頁；ATOMIC、VIDAR、LUMMAC.V2、RADTHIEF | GTIG |
+| 2025-04（初） | EtherHiding＋ClickFix 投放 Lumma | 被入侵網站直接連 BSC，取回 ClickFix 程式碼，顯示假 CAPTCHA | Microsoft（2025-05-21） |
+| 2025-06 | macOS 版 ClickFix | 叫你開終端機貼指令，散布 AMOS 竊密程式 | Microsoft（2025-08-21） |
+| 2026 | 測試網上的 ClearFake | 見[第 6 章](../ch06-cases/)與[第 8 章](../ch08-defense/) | Trend Micro、Netskope、McEoin |
+
+## 怎麼認出來？
+
+給一般使用者的快速檢查：
+
+- 網頁要你**按 Win+R**、打開 **PowerShell／終端機**，或叫你「貼上並按 Enter」：幾乎一定是 ClickFix。
+- 驗證畫面出現 **驗證編號**、「網路錯誤，請手動驗證」之類的文字：Microsoft 整理的常見指令備註包括「I am not a robot – reCAPTCHA Verification ID」。
+- 畫面**突然蓋住整頁**，說要更新瀏覽器、播放器或字型；或要你下載安裝檔：假更新。
+- 你**根本沒複製東西，貼上卻出現一長串指令**：先別按 Enter。
+- 真的 CAPTCHA 只會要你點選圖片或勾選方框，**不會要你操作鍵盤快速鍵、不會碰你的系統**。
+
+## 怎麼防？
+
+### 個人
+
+1. **看到要你按 Win+R 貼指令的網頁就關掉**，不管畫面看起來多正式。
+2. 瀏覽器更新只從瀏覽器自己的設定頁來；不是你主動找的安裝檔，不要裝。
+3. 貼上前先看一眼內容；看不懂的長指令，不要按 Enter。Microsoft 的建議包括「讓使用者知道自己複製、貼上了什麼」。
+4. 使用瀏覽器與系統內建的安全保護（例如 Microsoft Defender SmartScreen 能攔下釣魚與惡意網站），並保持更新。
+5. 已經照做了？見[第 8 章的緊急應變原則](../ch08-defense/)：先斷網、用乾淨的裝置改密碼、通報資安單位。
+
+### 企業（依 Microsoft 的建議整理）
+
+- **教育訓練**：把 ClickFix 當成一個獨立的教材，Proofpoint 與 Microsoft 都建議針對這個手法訓練使用者。
+- **限制「執行」視窗**：不需要時，可用群組原則停用（Microsoft 給的英文路徑：User Configuration → Administrative Templates → Start Menu and Taskbar → Remove Run menu from Start Menu），或建立應用程式控制原則，禁止從「執行」啟動 PowerShell 等原生程式。
+- **Windows Terminal**：設定貼上多行文字時跳出警告。
+- **PowerShell**：開啟 script block logging（腳本區塊記錄）以便看見混淆後的指令；使用執行原則（AllSigned 或 RemoteSigned）。
+- **網路與電子郵件**：啟用 Defender for Endpoint 的網路保護與網頁保護；開啟雲端防護；用 Microsoft 365 與 Defender for Office 365 過濾偽造郵件。
+- **偵測 RunMRU**：<Term d="Windows 登錄檔（registry）裡記錄「執行」視窗最近輸入內容的位置，就像「執行」視窗的歷史紀錄。Microsoft 指出，在「執行」視窗貼上的指令會留在這裡，是調查 ClickFix 的重要線索。">RunMRU</Term> 會保留在「執行」視窗輸入過的指令。Microsoft 建議檢查其中是否含有 `powershell`、`mshta`、`rundll32`、`wscript`、`curl`、`wget` 這類可執行程式碼或下載載荷的內建程式；並留意指令中帶有 `iwr`、`irm`、`iex`、直接 IP 位址、`.live`、`.shop`、`.icu` 之類網域、被改成影音副檔名的檔案、短網址，以及「I am not a robot」之類的驗證字樣。
+- **針對 EtherHiding 的部分**：Trend Micro 建議透過瀏覽器政策限制網頁寫入剪貼簿，並留意瀏覽器連往測試網 RPC 的流量，詳見[第 8 章](../ch08-defense/)與[附錄 B](../appendix/hunting/)。
+
+## 這一頁沒有查到、也沒有寫的事
+
+<Aside type="note" title="本站誠實標示的缺口">
+- **「ClickFix」一詞最早是誰取的**：Proofpoint 與 Microsoft 的報告都已使用，但兩者都沒有交代取名者，本站查不到。
+- **CLEARSHORT 為什麼叫 short**：GTIG 沒有說明。
+- **ClearFake 與 UNC5142 是否完全等同**：只有 GTIG 把兩者連在一起，Sekoia、McEoin 沒有提到 UNC5142。
+- **GTIG 誘餌時間表的出入**：Cloudflare 錯誤誘餌，表格寫 2025-02、內文寫 2025-03。
+- **ClearFake、ClickFix 的完整受害人數**：各家報告只有各自觀察到的數字，沒有權威總數，本站不加總。
+- 未納入 Malwarebytes 等其他廠商文章：沒有逐字查證，所以不引用。
+</Aside>
+
+<TermCards items={[
+  { t: 'ClearFake', d: '2023 年起的假瀏覽器更新活動（惡意 JavaScript 框架），McEoin 取名，2024 年中起也用 ClickFix。' },
+  { t: 'ClickFix', d: '假驗證或假錯誤，騙你自己把指令貼進「執行」視窗、終端機或 PowerShell 並執行。' },
+  { t: 'CLEARSHORT', d: 'GTIG 對 CLEARFAKE 演進版下載器的命名，落地頁使用 ClickFix。' },
+  { t: 'UNC5142', d: 'GTIG 給使用 CLEARFAKE／CLEARSHORT、入侵 WordPress 之行為者叢集的代號。' },
+  { t: '路過下載', d: '只是打開被動手腳的網頁，就被帶往下載或誘騙畫面（drive-by download）。' },
+  { t: 'RunMRU', d: 'Windows 登錄檔裡記錄「執行」視窗歷史的位置，調查 ClickFix 的線索。' },
+]} />
+
+<Takeaways items={[
+  'ClearFake 是活動，ClickFix 是話術，CLEARSHORT 是 GTIG 的下載器命名；EtherHiding 只是它們藏下一步的方法。',
+  'ClearFake 從假瀏覽器更新（2023）演變成 ClickFix（2024 年中起），GTIG 稱後期版本為 CLEARSHORT。',
+  'ClickFix 不是 ClearFake 專屬，很多行為者在用，而且不一定用到區塊鏈。',
+  '防線只有一句：網頁要你按 Win+R、貼上、Enter，一律關掉。',
+  '企業可以停用「執行」視窗、記錄 PowerShell，並用 RunMRU 找出已經發生的 ClickFix。',
+]} />
+
+<Quiz questions={[
+  { q: '「ClearFake」這個名字是怎麼來的？', options: ['因為程式很乾淨沒有病毒', '研究員 McEoin 取名，因為大部分 JavaScript 沒有被混淆（變數名稱「in the clear」）', '因為它假裝成 Clear 這個軟體', '因為攻擊者自己取的'], answer: 1, explain: '2023-08-06，McEoin 的分析文章。' },
+  { q: 'ClearFake、ClickFix、CLEARSHORT 三者的正確關係是？', options: ['三個都是同一個東西', 'ClearFake 是活動／框架；ClickFix 是話術；CLEARSHORT 是 GTIG 對演進版下載器的命名', 'ClickFix 是 ClearFake 的下載器，CLEARSHORT 是話術', '三個都是 Microsoft 取的名稱'], answer: 1, explain: '話術（ClickFix）可以被很多行為者使用，不是 ClearFake 專屬。' },
+  { q: '一個網頁要你按 Win+R、Ctrl+V、Enter 完成「人機驗證」，你應該？', options: ['照做，因為這是新版驗證', '看起來是 Cloudflare 的就可以照做', '立刻關掉頁面，這是 ClickFix', '先貼上看看內容再決定要不要按 Enter'], answer: 2, explain: '真正的 CAPTCHA 不會要你操作鍵盤快速鍵或碰系統。' },
+  { q: 'Microsoft 建議企業可以怎麼降低 ClickFix 的風險？（複選）', options: ['在不需要時用群組原則停用「執行」視窗', '開啟 PowerShell script block logging', '用 RunMRU 找出含有 powershell、mshta 等可疑指令的紀錄', '關閉所有瀏覽器'], answer: [0, 1, 2], explain: '都出自 Microsoft 2025-08-21 的建議；關閉所有瀏覽器不是建議，也不實際。' },
+  { q: 'GTIG 是否直接把 VIDAR、LUMMAC.V2 等最終竊密程式歸給 UNC5142？', options: ['是', '否，因為可能是代別人散布'], answer: 1, explain: 'GTIG 明確表示不直接歸屬。' },
+]} />
+
+<Sources items={[
+  { title: 'Google GTIG：UNC5142 Leverages EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/unc5142-etherhiding-distribute-malware', note: 'CLEARSHORT／CLEARFAKE 定義、誘餌時間表、四階段感染鏈（本頁重新閱讀原文）' },
+  { title: 'Randy McEoin：ClearFake Malware Analysis（2023-08-06）', url: 'https://rmceoin.github.io/malware-analysis/2023/08/06/clearfake.html', note: '命名由來、約 2023-07-19 開始、434 個網站' },
+  { title: 'Randy McEoin：ClearFake 2026（2026-09-09）', url: 'https://rmceoin.github.io/malware-analysis/2026/09/09/clearfake.html', note: '2026 年仍有感染網站' },
+  { title: 'Sekoia：ClearFake\'s New Widespread Variant（2025-03-18）', url: 'https://www.sekoia.com/blog/clearfakes-new-widespread-variant-increased-web3-exploitation-for-malware-delivery', note: '框架定義、歷史、2024-06 ClickFix、2024-12 起假 reCAPTCHA／Turnstile' },
+  { title: 'Proofpoint：ClickFix Social Engineering Technique Floods Threat Landscape（2024-11-18）', url: 'https://www.proofpoint.com/us/blog/threat-insight/security-brief-clickfix-social-engineering-technique-floods-threat-landscape', note: 'ClickFix 首見於 TA571 與 ClearFake、多個行為者、載荷' },
+  { title: 'Microsoft：Think before you Click(Fix)（2025-08-21）', url: 'https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/', note: '定義、誘餌演變、RunMRU、企業建議' },
+  { title: 'Microsoft：Lumma Stealer 投放手法（2025-05-21）', url: 'https://www.microsoft.com/en-us/security/blog/2025/05/21/lumma-stealer-breaking-down-the-delivery-techniques-and-capabilities-of-a-prolific-infostealer/', note: '2025 年 4 月初 EtherHiding＋ClickFix 案例' },
+  { title: 'Guardio Labs：“EtherHiding”（2023-10-13）', url: 'https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts', note: '假更新活動轉向區塊鏈' },
+  { title: 'KrebsOnSecurity：The Fake Browser Update Scam Gets a Makeover（2023-10-18）', url: 'https://krebsonsecurity.com/2023/10/the-fake-browser-update-scam-gets-a-makeover/' },
+]} />
