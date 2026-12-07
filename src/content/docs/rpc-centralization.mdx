@@ -1,0 +1,178 @@
+---
+title: 補充　中心化的 RPC 是什麼？
+description: 用白話解釋為什麼區塊鏈本身是去中心化的，大家實際卻多半經由少數幾家 RPC 服務商連上鏈；這對 EtherHiding 的攻擊與防禦各代表什麼。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '區塊鏈是大家共同保存的公用帳本；<strong>RPC</strong> 是你實際去「問問題」的櫃台。大多數人、錢包、網頁都不會自己跑節點，而是連到少數幾家公司提供的公開或商業 RPC。',
+  '帳本本身很難刪、也很難由單一單位下架；但讀取幾乎都要經過這些<strong>中心化的入口</strong>。Google GTIG 指出，攻擊者是用「有許可的 Web2 服務」去操作「無許可的 Web3 帳本」，這些中介可以被監控、限流或封鎖。',
+  '封鎖單一家服務商通常不夠，因為公開報告裡常見多個端點；企業比較務實的作法是：不需要區塊鏈的網段就過濾公開 RPC，有需要的單位用允許清單，並把「一般員工瀏覽器連到 RPC」當成高優先告警。',
+]} />
+
+<Analogy title="全國共用的圖書館，對上一扇櫃台">
+把區塊鏈想成一座**全國共用的圖書館**：藏書（帳本）分散放在很多分館裡，沒有任何一家可以把整座圖書館燒掉或把某一頁從所有分館同時撕掉。
+
+可是一般人進不去書庫自己翻。你會走到一扇**查詢櫃台**，把問題交給櫃檯人員，由對方進書庫幫你查。這扇櫃台就是 <Term d="Remote Procedure Call，遠端程序呼叫。在區塊鏈情境裡，指程式用來向遠端節點查詢帳本或送出交易的服務窗口。">RPC</Term>。
+
+問題在於：雖然後面的書庫是分散、難以關閉的，**多數人實際排隊的櫃台，卻集中在少數幾家公司**。這就是「中心化的 RPC」這句話的意思——中心化的不是帳本，而是多數人走進帳本的那扇門。
+</Analogy>
+
+<Figure src="diagrams/rpc-centralization.svg" alt="上排是被入侵網站上的網頁、加密貨幣錢包與開發工具，都連到中間少數幾家中心化入口：官方公開 RPC、商業 RPC 服務商、區塊瀏覽器 API；這些入口再連到下排互相連接的去中心化節點網路。" caption="圖　多數人是經由少數入口，才連上分散的節點網路" source="ethereum.org〈Nodes as a service〉、〈How to run an Ethereum node〉；Google GTIG〈DPRK Adopts EtherHiding〉（2025-10-16）" />
+
+<Aside type="caution" title="本頁的範圍">
+本頁只講觀念、隱私與防禦。不會示範怎麼輪替 RPC、怎麼規避服務商或企業的封鎖，也不對任何已報告的惡意合約發查詢。
+</Aside>
+
+## RPC 節點是什麼？
+
+在[第 2 章](../ch02-blockchain-basics/)裡，<Term d="運行區塊鏈客戶端軟體、與其他電腦互相連線、保存並驗證帳本的一台電腦。">節點（node）</Term>是真正保存帳本、跟其他電腦互相核對的那台機器。ethereum.org 的說法是：節點就是連上網路、負責驗證區塊與交易資料的客戶端實例。
+
+一般筆電不會自己當這種節點。網頁、錢包、開發工具要查餘額或呼叫合約時，會把請求送到某個**已經在跑節點的服務網址**，用 <Term d="一種讓程式用 JSON 文字向遠端服務提問、並取得 JSON 回答的約定。區塊鏈的公開 RPC 大多使用 JSON-RPC 2.0。">JSON-RPC</Term> 溝通。請求與回應的格式，在[補充：eth_call 詳解與使用](../eth-call/)有逐欄說明；本頁聚焦的是「你連的到底是誰」。
+
+所以：
+
+- **節點**是書庫裡的分館，真正保存並驗證藏書。
+- **RPC 端點**是那扇櫃台的網址，例如 BNB Chain 文件列出的 `https://bsc-dataseed.bnbchain.org`。
+- **中心化的 RPC／RPC 服務商**指的是：由特定公司或官方團隊經營的櫃台。你連的是他們的伺服器，不是「直接跟整條鏈上每一台節點說話」。
+
+Google GTIG 把這種櫃台叫做**中心化中介（centralized intermediaries）**，並且拿它和「自己跑一台完全接入網路的全節點」對照：後者花費高、同步慢，還會留下明顯的硬體與網路足跡，因此他們觀察到的攻擊者並沒有走這條路。
+
+## 為什麼一般人不自己跑節點？
+
+自己跑節點的好處很清楚。ethereum.org 寫過：你就不必相信第三方告訴你的「鏈上現在是什麼狀態」，也比較不會把個人資料洩漏給公開節點。但它同時承認，自己維護節點「可能很花成本」——儲存、頻寬、還有持續升級與維護的時間。
+
+硬體門檻可以對照官方文件（數據以文件當時記載為準，之後還會成長）：
+
+**以太坊全節點**（ethereum.org〈Spin up your own Ethereum node〉，頁面更新 2026-11-12）
+
+- **最低規格**：2 核以上 CPU、16 GB 記憶體（穩定度建議 32 GB）、4 TB NVMe SSD、頻寬 25 MBit/s 以上。
+- **建議規格**（依 EIP-7870）：4 核以上 CPU、32 GB 記憶體、4 TB NVMe SSD、下載 50 MBit/s／上傳 15 MBit/s 以上。
+- **實際磁碟占用**：2026 年 9 月 Eth Docker 測量，常見執行層客戶端的全節點約 1.7 TB 至 2.2 TB 以上；歸檔節點依客戶端從約 2 TB 到超過 12 TB 不等。
+- 官方指出主要瓶頸是磁碟：同步非常吃輸入輸出，建議預留比資料本身更多的 SSD 空間；也不建議用計費上限很低的網路，因為初次同步與後續廣播可能超過流量上限。
+
+**BNB Smart Chain**（BNB Chain〈Node Configuration: Best Practices〉）
+
+- **全節點**：至少 16 核 CPU、64 GB 記憶體、3 TB SSD、網路至少每秒 5 MB（文件寫 *5 MBps*，也就是約 40 MBit/s）。
+- **歸檔節點**：至少 16 核 CPU、128 GB 記憶體、10 TB SSD，網路同樣至少每秒 5 MB。
+- 文件以容量下限表述，未在同一頁列出單一測量值。規格明顯高過一般筆電；文件也提醒：不要把你自己的 RPC 端口暴露到公網。
+
+對一般人來說，這就像「為了偶爾問一本書，先在家蓋一座完整分館」。對攻擊者來說，GTIG 也寫明：自己跑全節點「耗資源、同步慢，還會留下可被追蹤的硬體與網路足跡」，因此並不划算。於是大家——包括錢包預設設定、被入侵網頁上的小程式、以及多數開發工具——都改去排隊那幾扇現成的櫃台。
+
+## 公共、官方 RPC 與商業服務商
+
+櫃台大致分成幾種，名稱聽起來很像，差在誰營運、穩不穩、有沒有流量上限：
+
+1. **官方或社群提供的公開 RPC**：例如 BNB Chain 文件列出的主網端點 `https://bsc-dataseed.bnbchain.org`，以及同一頁的其他公開位址。官方文件寫明，這些測試網與主網端點的速率限制是 **5 分鐘 10,000 次**。這類網址不必申請帳號就能用，所以網頁裡的程式、防禦教學裡的 curl 示範（見 eth_call 補充頁）也常連這裡。
+2. **商業的「節點即服務」（nodes as a service）**：由公司幫忙代管節點，再把 API 提供給錢包或開發者。ethereum.org 的〈Nodes as a service〉列出許多這類業者，並提醒：使用這類服務等於把基礎設施這一段**中心化**了。常見名字包括 Infura、Alchemy、QuickNode、Ankr、NodeReal 等（這裡只是舉例，不是推薦或廣告）。同一份 BNB Chain RPC 文件也把 Ankr、NodeReal、QuickNode、Alchemy 等列為 RPC 服務商。
+3. **區塊瀏覽器／資料 API**：例如 BscScan、Etherscan，或 GTIG 在 UNC5342 案例中點名的 Binplorer、Blockchair、Blockcypher、Ethplorer。它們不是 JSON-RPC 櫃台本身，但一樣是「由某家公司經營、用來讀鏈」的中心化入口。
+
+ethereum.org 給一般使用者的〈How to run an Ethereum node〉也寫得很直白：錢包預設通常會連到第三方節點，**例如 Infura 或 Alchemy**，才能查餘額。換句話說，就算你以為自己「直接在用區塊鏈」，中間多半還是隔著一家公司。
+
+## 去中心化的鏈，中心化的入口
+
+這就是最容易造成誤會的一句話。
+
+- **去中心化**指的是帳本：沒有單一伺服器可以「把合約從世界上刪掉」。GTIG 也承認，像 BNB Smart Chain 這樣的鏈是不可變、無許可的，部署上去的合約無法被輕易移除。
+- **中心化的入口**指的是大多數讀寫實際經過的服務：公開 RPC、商業節點服務、區塊瀏覽器 API。這些是有負責人、有伺服器、有服務條款的 Web2 服務。
+
+GTIG 把這個矛盾寫成關鍵防禦事實：他們觀察到的 UNC5142 與 UNC5342，**都不是直接以全節點接入區塊鏈**，而是使用中心化服務，就像使用傳統的網站代管。用他們的原意來說，就是用**有許可的（permissioned）服務**，去操作**無許可的（permissionless）區塊鏈**。帳本刪不掉，不代表讀取這一步無法被觀察或干預。
+
+## 對 EtherHiding 代表什麼？
+
+### 攻擊者為什麼愛用公共 RPC
+
+回到[第 4 章](../ch04-etherhiding/)的流程：被入侵網站塞進來的小程式，會在訪客的瀏覽器裡向公開 RPC 發出唯讀的 `eth_call`，把合約裡「下一步要做什麼」讀回來。這樣做有幾個對攻擊者有利的特點：
+
+- **讀取免費、不上鏈**：不必付 gas，帳本也不留「誰讀過」（詳見[eth_call 補充頁](../eth-call/)）。
+- **目的地看起來很正常**：連的是幣安官方種子節點、Infura、Ankr 這類信譽良好的合法服務，單純「連到 RPC」本身訊號很弱。
+- **不必自己養節點**：省去硬體、同步與曝露足跡的成本。
+
+GTIG 還做了一個對防守很重要的區分：UNC5142／ClearFake 典型是走 **RPC 端點**（例如 `bsc-dataseed.binance.org` 這類節點，用區塊鏈的「母語」JSON-RPC 交談）；UNC5342 典型是走 **區塊瀏覽器／資料 API**。兩種都是中心化入口，只是網址與通訊格式不同，所以偵測不能只盯 `eth_call` 這三個英文字。
+
+### 防守方可以從哪裡著手
+
+因為讀取必須經過某扇櫃台，防守反而有了可操作的點：
+
+- **看網域與程序**：一般員工的瀏覽器，在造訪與加密貨幣無關的網站之後，是否立刻連到公開 RPC 或測試網 RPC？發起程序是瀏覽器，還是暫存資料夾裡的 `node`、`powershell`？這是[第 8 章](../ch08-defense/)與[附錄 B](../appendix/hunting/)的主軸。
+- **請服務商處置**：GTIG 寫道，他們曾聯繫部分 API 業者；**負責任的業者很快對惡意活動採取行動，但也有平台沒有回應**。沒有合作，手法就更容易擴散。因此 SOC 應把「向 RPC／API 業者檢舉濫用」寫進事件處理流程。這是有來源支持的實例，但原文**沒有點名**哪一家具體切斷了哪一個查詢。
+- **鏈本身的營運方也可能有動作，但效果要謹慎解讀**：2023 年 10 月，KrebsOnSecurity 引述 BNB Smart Chain 團隊的回應：他們表示已知悉濫用、相關地址已被列入黑名單，並且在開發用來偵測類似惡意合約的模型，也打算在可能時把相關地址與中心化的 KYC 資料連結。這證明「入口或生態系的中心化環節」確實可能被要求處理；但請注意，這是當時 BSC 的公開說明，**並不能理解成帳本上的資料已被刪除，或之後所有公開 RPC 都再也讀不到這類合約**。後續多年的公開報告仍持續看到攻擊者使用公開 RPC 或 API。
+
+### 封鎖為什麼有限？
+
+中心化入口是防守點，不是萬能開關。
+
+- 公開報告裡，惡意程式**常預先帶著多家 RPC**（例如 Sysdig 記錄的 EtherRAT 對九個公開 RPC 並行查詢並採多數決；GuidePoint 的案例也出現多個 Polygon RPC）。只封鎖單一家服務，往往擋不住。
+- Netskope 提醒：封鎖 BSC 測試網時，要針對**整個測試網 RPC 池**，不要只封當下看到的那一個端點。
+- GTIG 也承認：若業者不合作，手法更容易擴散。攻擊者還可以改走區塊瀏覽器 API，或之後改用其他讀鏈方式。
+
+因此，正確的結論是「入口可以被監控與過濾」，而不是「關掉一家 RPC，EtherHiding 就消失了」。本頁不會說明攻擊者如何挑選或更換端點。
+
+## 企業可以做什麼？
+
+實務上可以分兩層想，細節在[第 8 章](../ch08-defense/)：
+
+1. **公司完全沒有區塊鏈業務**（例如傳統製造業）：最划算的是在代理層或防火牆，對一般員工裝置連往公開 RPC、測試網 RPC、常見節點服務的連線做告警或封鎖。Unit 42、Talos、Google GTIG（含 Chrome Enterprise 的網址封鎖清單）都朝這個方向建議。
+2. **公司有財務、Web3 或開發需求**：不要一刀切。用**允許清單**只放行需要的單位、程式與端點，其他網段照樣過濾；並把「一般員工瀏覽器，或暫存資料夾裡的程式，連到 RPC」設成高優先告警。合法錢包本來就會大量連 RPC，必須分開調校，否則告警會被淹沒。
+
+網站管理者也可以在 CSP 的 `connect-src` 限制未知 RPC，並用乾淨瀏覽器定期檢查自己的網站，看「網路」分頁有沒有對區塊鏈 RPC 的連線。
+
+## 隱私：RPC 服務商看得到什麼？
+
+這是中心化入口的另一面，跟防禦同樣重要。
+
+帳本上看不到「誰用 eth_call 讀過」。但你把問題交給櫃台時，**櫃台經營者看得到這次對話的網路層資訊**。ethereum.org 對一般使用者的說明是：經由公開節點送出交易時，個人資訊可能洩漏給這些第三方服務，例如**你的 IP 位址，以及你擁有哪些以太坊地址**；公開的 RPC 呼叫本身也是服務商可讀的請求。
+
+對 EtherHiding 的含義是雙向的：
+
+- 對攻擊者／受害端而言：讀取雖然「不上鏈」，並不表示「沒有人看過這次查詢」。服務商為了限流、維運或安全，本來就可能留下 IP 與請求紀錄（各家保留多久、會不會把錢包地址與 IP 對在一起，要以該公司自己的隱私政策為準，本頁不臆測）。
+- 對防守方而言：這也是為什麼「向負責任的業者通報」有時有效——他們站在能看見查詢的位置。企業若在自己的代理層做檢查，同樣可能看到員工裝置連了哪個 RPC 網域、是否出現 `eth_call`。
+
+若你非常在意這層隱私，官方建議的方向是改連自己驗證的節點，而不是再找另一家「看起來比較匿名」的公開櫃台。後者不會寫在本頁。
+
+<TermCards items={[
+  { t: '節點', d: '真正保存並驗證區塊鏈的電腦，像圖書館的分館。' },
+  { t: 'RPC 端點', d: '程式用來查詢或送交易的櫃台網址，多半講 JSON-RPC。' },
+  { t: '中心化的 RPC', d: '由特定公司或官方團隊經營的櫃台；多數錢包與網頁實際連的是這裡。' },
+  { t: '公開／官方 RPC', d: '不必申請帳號就能用的公共端點，例如 bsc-dataseed；通常有速率限制。' },
+  { t: '節點即服務', d: '商業公司代管節點再把 API 提供出來。使用它等於把入口中心化。' },
+  { t: '區塊瀏覽器 API', d: '另一種中心化讀鏈入口，格式不一定是 JSON-RPC。' },
+]} />
+
+<Takeaways items={[
+  '區塊鏈是分散的圖書館藏書；RPC 是多數人實際在排隊的櫃台。中心化的是入口，不是帳本。',
+  '自己跑節點要可觀的硬體、儲存與頻寬，所以一般人、錢包預設與攻擊者，幾乎都走公開或商業 RPC。',
+  '這讓 EtherHiding 的讀取看起來像正常 Web3 流量，卻也讓防守方能從網域、程序與服務商通報著手；封鎖單一家並不夠。',
+]} />
+
+<Quiz title="小測驗：中心化的 RPC" questions={[
+  { q: '「中心化的 RPC」最精確的意思是？', options: ['整條區塊鏈都由一家公司擁有', '多數人是透過少數幾家公司經營的服務窗口去讀寫帳本，帳本本身仍是分散保存的', 'RPC 是一種會自動刪除合約的防火牆', '只有攻擊者才會用 RPC'], answer: 1, explain: '去中心化講的是帳本；中心化講的是多數人走進帳本的那扇櫃台。' },
+  { q: '一般人或錢包為什麼通常不自己跑全節點？', options: ['因為法律禁止個人跑節點', '因為官方文件列出的硬體、磁碟與頻寬門檻很高，維護也花時間', '因為自己跑節點就讀不到公開合約', '因為 RPC 已經把區塊鏈關掉了'], answer: 1, explain: 'ethereum.org 與 BNB Chain 官方文件都列出遠高於一般筆電的儲存與規格需求；GTIG 也提到全節點耗資源、同步慢。' },
+  { q: 'Google GTIG 為什麼說 EtherHiding 仍有機會被擋？', options: ['因為區塊鏈可以被任意刪改', '因為他們觀察到的攻擊者是經由中心化的 RPC 或 API 去讀鏈，這些中介可被監控、限流或封鎖', '因為 eth_call 一定會在帳本留下姓名', '因為所有服務商都已經永久關閉'], answer: 1, explain: 'GTIG 的原意是：攻擊者用有許可的 Web2 服務，去操作無許可的 Web3 帳本。他們曾聯繫 API 業者，部分迅速處理、部分沒有回應。' },
+  { q: '公司完全沒有區塊鏈業務時，較務實的網路層作法是？', options: ['什麼都不用做，因為去中心化就無法擋', '只封鎖 Infura 一家就夠了', '在代理層對一般員工裝置連往公開 RPC、測試網 RPC 的連線做告警或過濾，需要的單位另開允許清單', '要求每位員工在家裡架設全節點'], answer: 2, explain: 'Unit 42、Talos、Netskope、GTIG 的建議都朝「不需要就別讓它連；要連就用允許清單」；只封單一家不夠。' },
+  { q: '你經由公開 RPC 查詢時，下列哪一句較正確？', options: ['誰都看不到這次查詢，包括 RPC 服務商', '帳本通常不記錄這次唯讀，但服務商仍可能看到你的 IP 與查詢內容', '只有區塊瀏覽器看得到你的姓名', '服務商會自動幫你刪除鏈上的合約'], answer: 1, explain: 'ethereum.org 指出，經由公開節點互動時，IP 與相關地址可能洩漏給第三方服務。不上鏈不等於沒有任何一方看過這次請求。' },
+]} />
+
+<Sources items={[
+  { title: 'ethereum.org：Nodes and clients', url: 'https://ethereum.org/en/developers/docs/nodes-and-clients/', note: '節點與客戶端的定義' },
+  { title: 'ethereum.org：Spin up your own Ethereum node（頁面更新 2026-11-12）', url: 'https://ethereum.org/en/developers/docs/nodes-and-clients/run-a-node/', note: '最低與建議硬體；全節點磁碟占用為 2026 年 9 月 Eth Docker 測量' },
+  { title: 'EIP-7870：Hardware and Bandwidth Recommendations', url: 'https://eips.ethereum.org/EIPS/eip-7870', note: 'ethereum.org 建議規格所依據的硬體指引' },
+  { title: 'ethereum.org：How to run an Ethereum node', url: 'https://ethereum.org/en/run-a-node/', note: '經由公開節點可能洩漏 IP 與地址；錢包預設常連 Infura 或 Alchemy；第三方節點可能拒絕特定 IP 或帳戶' },
+  { title: 'ethereum.org：Nodes as a service（頁面更新 2026-11-17）', url: 'https://ethereum.org/en/developers/docs/nodes-and-clients/nodes-as-a-service/', note: '使用節點服務等於把基礎設施這一段中心化；自己跑節點在儲存、頻寬與維護上成本高' },
+  { title: 'ethereum.org：JSON-RPC API', url: 'https://ethereum.org/en/developers/docs/apis/json-rpc/' },
+  { title: 'BNB Chain：JSON-RPC Endpoint', url: 'https://docs.bnbchain.org/bnb-smart-chain/developers/json_rpc/json-rpc-endpoint/', note: '官方公開 RPC 示例與 10K/5min 速率限制；並列出部分商業服務商' },
+  { title: 'BNB Chain：Node Configuration Best Practices', url: 'https://docs.bnbchain.org/bnb-smart-chain/developers/node_operators/node_best_practices/', note: 'BSC 全節點／歸檔節點硬體需求；勿把 RPC 暴露到公網' },
+  { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding', note: '中心化中介、permissioned vs permissionless、API 業者部分迅速處理部分無回應、自己跑全節點的成本與足跡、UNC5142 走 RPC／UNC5342 走 API' },
+  { title: 'KrebsOnSecurity：The Fake Browser Update Scam Gets a Makeover（2023-10-18）', url: 'https://krebsonsecurity.com/2023/10/the-fake-browser-update-scam-gets-a-makeover/', note: '引述 BNB Smart Chain 團隊：相關地址已列入黑名單，並在開發偵測模型' },
+  { title: 'Sysdig：EtherRAT（2025-12，經講義第 07 章轉引）', url: 'https://www.sysdig.com/blog/etherrat-dprk-uses-novel-ethereum-implant-in-react2shell-attacks', note: '公開報告中「對多家公開 RPC 並行查詢」的例子；用來說明只封單一家不夠，本頁不展開其作法' },
+  { title: 'SoL 課程講義（未公開）：第 01 章（中心化 RPC／API）、第 02 章 §2.4（兩種讀鏈方式）、第 04 章、第 05 章講者金句「去中心化帳本，中心化入口」' },
+]} />
