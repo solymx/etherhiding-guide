@@ -1,0 +1,159 @@
+---
+title: 第 4 章　EtherHiding：把死信箱搬到區塊鏈上
+description: EtherHiding 的命名由來、一步一步的攻擊流程、為什麼讀取免費、三層合約、資料包裝方式，以及常見迷思。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '2023 年 10 月 13 日，Guardio Labs 把「把惡意程式下一步藏在 BSC 智慧合約」的手法命名為 <strong>EtherHiding</strong>。',
+  '流程：被入侵網站上的小程式 → 用免費的 <code>eth_call</code> 讀合約 → 解開得到下一步 → 秀出假畫面騙你動手。',
+  '攻擊者「改一次」只花幾毛到一點多美元；訪客「讀」完全免費。<strong>去中心化的帳本，卻要經過中心化的窗口</strong>——這是防守點。',
+]} />
+
+<Analogy title="公佈欄上的暗號紙條＋公司總機">
+被入侵的網站就像一個被收買的守衛，他不知道今天要做什麼，只知道：「每次有人進門，就去廣場公佈欄看那張紙條，照上面寫的做。」攻擊者每天只要花一點錢換紙條內容，所有被收買的守衛就會一起改變行為。
+
+後來攻擊者更進一步，把紙條拆成三層：**總機**告訴你找哪個分機，**分機**決定要不要理你，**保險櫃**才放著真正的地址和鑰匙。要換地址時，只要換保險櫃裡的東西就好，總機號碼永遠不變。
+</Analogy>
+
+## 4.1　名字從哪來？
+
+- 2023 年 8 月 6 日，研究員 Randy McEoin 把一個「假瀏覽器更新」的攻擊活動取名為 <Term d="一個從 2023 年開始的攻擊活動：入侵網站後顯示假的瀏覽器更新畫面，誘騙訪客下載惡意程式。後來改用區塊鏈藏指示。">ClearFake</Term>。
+- 一開始，ClearFake 把下一步程式放在 Cloudflare 的雲端服務上；被 Cloudflare 封鎖後，攻擊者把它搬到 <Term d="BNB Smart Chain，與以太坊相容的區塊鏈。">BSC</Term> 的智慧合約裡。Guardio 記錄該合約在 **2023 年 9 月 9 日**建立，第一筆更新內容只是測試用的「test」。
+- **2023 年 10 月 13 日**，Guardio Labs 的 Nati Tal 與 Oleg Zaytsev 發表分析，把這個手法命名為 **EtherHiding**。
+
+Google GTIG 在 2025 年回顧時寫道：EtherHiding 於 2023 年 9 月作為 ClearFake（UNC5142）活動的關鍵元件出現。
+
+## 4.2　一步一步看攻擊怎麼運作（概念版）
+
+<Figure src="diagrams/ch04-flow.svg" alt="序列圖：訪客打開被入侵的網站，網站回傳網頁和偷塞的小程式；小程式透過公開 RPC 服務對區塊鏈合約發出 eth_call 只讀查詢，取回一串編碼過的內容；在瀏覽器裡解開後得到下一步指示，再去攻擊者網站拿假更新或假驗證畫面；若訪客照做，才會真正下載或執行惡意程式。" caption="圖 4-1　EtherHiding 典型流程（以 2023 年 ClearFake 為原型）" source="Guardio Labs、Google GTIG、SoL 講義第 02 章 §1" />
+
+<Steps>
+1. **取得水坑**：攻擊者入侵一個正常網站（多半是 WordPress，見第 1 章）。
+2. **塞入小程式**：在網頁裡注入一小段 JavaScript，業界常叫它 <Term d="載入器：一小段負責「去拿下一階段內容」的程式，本身通常不含主要惡意功能。">loader（載入器）</Term>。
+3. **讀區塊鏈**：訪客打開網頁時，loader 透過公開 RPC（例如幣安提供的節點）對攻擊者的合約發出 `eth_call`，問它「你現在存了什麼？」
+4. **解開內容**：合約回傳一串編碼過的文字，loader 在瀏覽器裡把它解開，得到下一步指示，例如一個網址。
+5. **秀出誘餌**：依指示去攻擊者的網站拿「假瀏覽器更新」或「假人機驗證」畫面（第 5 章）。
+6. **騙你動手**：如果訪客照著做，才會真正下載或執行竊取資料的惡意程式。
+</Steps>
+
+## 4.3　合約長什麼樣？（極度刪節的示意）
+
+Guardio 拿不到原始碼，但把合約反組譯後發現它非常簡單。用白話寫出來大概是這樣：
+
+```text
+【概念示意，不是真實程式碼】
+合約：
+  存放區：一段文字
+  功能 update(新文字)   ← 攻擊者呼叫，把新的指示寫進去（要付手續費、公開留紀錄）
+  功能 get()            ← 任何人都能呼叫，讀出那段文字（免費、不留紀錄）
+```
+
+被入侵網站上的 loader 發出的查詢，概念上只包含三件事：
+
+```text
+【概念示意】
+查詢方式：eth_call（只讀）
+對象：某個合約地址
+要做的事：呼叫 get()
+```
+
+就這樣。沒有什麼高深技術——**巧妙的是它把「公開、刪不掉、讀取免費」這三個特性湊在一起用**。
+
+## 4.4　為什麼攻擊者愛用？
+
+綜合 Guardio（2023）、Google GTIG（2025）、Chainalysis（2026）的觀察：
+
+1. **抗下架**：合約部署後，幣安、執法單位或資安廠商都無法直接刪除它的程式。
+2. **讀取免費、幾乎無痕**：`eth_call` 不付手續費、不產生交易，區塊瀏覽器上看不到「誰讀過」。
+3. **更新便宜**：
+
+| 來源 | 觀察對象 | 每次更新的手續費 |
+| --- | --- | --- |
+| Guardio Labs | 2023 年 ClearFake（BSC） | 約 0.02～0.60 美元 |
+| Google GTIG | UNC5142 第三層合約 | 約 0.25～1.50 美元 |
+| Google GTIG | 北韓 UNC5342 的合約 | 前四個月更新 20 次以上，平均約 1.37 美元 |
+
+4. **流量混在正常服務裡**：連的是幣安、Ankr、Infura 等知名服務，網域信譽很好。
+5. **一份腳本控制整片水坑**：成千上萬個被入侵網站都去讀**同一個**合約，攻擊者改一次，全部同步換。
+
+<Figure src="diagrams/ch04-cost.svg" alt="攻擊者偶爾更新一次合約並付少量手續費，報告觀察約 0.02 到 1.5 美元一次；成千上萬個訪客讀同一個合約，全部免費，帳本也不留讀取紀錄。" caption="圖 4-2　寫一次，讀無數次：成本不對稱" source="Guardio Labs、Google GTIG" />
+
+## 4.5　進化版：三層合約（總機 → 分機 → 保險櫃）
+
+Google GTIG 觀察到，從 **2024 年 11 月**起，UNC5142 把單一合約改成三層架構，類似開發者讓合約「可升級」的設計：
+
+<Figure src="diagrams/ch04-three-tier.svg" alt="被入侵網站上的小程式幾乎不用改，先查第一層 Router 總機得知下一層在哪，第二層 Logic 分機檢查訪客環境並決定流程，第三層 Storage 保險櫃放誘餌網址與解密金鑰，最後連到鏈外的誘餌頁與檔案。攻擊者錢包只要用便宜的交易修改第三層。" caption="圖 4-3　Router–Logic–Storage 三層合約" source="Google GTIG（2025-10-16）" />
+
+- **第一層 Router（總機）**：告訴你下一層在哪。網站上的 loader 只需要記住它，所以**幾乎不用再改**。
+- **第二層 Logic（分機）**：檢查訪客的環境（例如作業系統）、決定流程。
+- **第三層 Storage（保險櫃）**：放誘餌網址和解密用的金鑰。
+
+攻擊者要換網址或金鑰時，只要對第三層送一筆便宜的交易。GTIG 有個有趣的觀察：第二層合約的功能名稱常用東京地名風格（例如 `shibuyaCrossing`、`asakusaTemple`）。
+
+## 4.6　資料是怎麼「包裝」的？（只講概念）
+
+存在合約裡的不會是一眼看懂的文字，而是經過「包裝」：
+
+- **2023 年**：主要用 <Term d="一種把資料轉成英數字的編碼方式，不是加密，任何人都能解回來。">Base64</Term> 編碼，相對容易看穿。
+- **2024 年 11 月起（UNC5142）**：改用 <Term d="一種真正的加密方式，沒有金鑰就解不開。">AES 加密</Term>＋Base64，金鑰也放在鏈上，可以單獨更換。
+- **北韓 UNC5342（2025）**：Base64＋簡單的 XOR 轉換，再加上高度混淆的程式。
+
+對防禦者來說，重點不是學會怎麼解，而是知道：**越後期的版本越難用「看內容」判斷，所以要搭配「看行為」**（第 8 章）。
+
+## 4.7　四個常見迷思
+
+| 迷思 | 事實 |
+| --- | --- |
+| 「去中心化，所以完全擋不了」 | 帳本刪不掉，但讀取幾乎都經過少數公開 RPC 或區塊瀏覽器 API。Google GTIG 指出這些中介服務可以監控、限流或封鎖；企業也能在不需要區塊鏈的網段過濾。 |
+| 「每個被入侵網站都有一個新合約」 | 通常不是，那樣太貴。常見做法是大量網站共用同一個（或一小組）合約。 |
+| 「BscScan 標成惡意就沒事了」 | 標籤只提醒用瀏覽器查的人，程式的 `eth_call` 照樣能讀。 |
+| 「只有 BSC 才有」 | 公開報告已涵蓋以太坊、Polygon、BSC 測試網；廣義的區塊鏈死信箱還有 Solana、比特幣。 |
+
+<Aside type="tip" title="一句話記住">
+**去中心化的帳本，中心化的入口。** 攻擊者讀帳本時幾乎都要經過公開的 RPC 或 API 服務，這裡就是防守的切入點。
+</Aside>
+
+<TermCards items={[
+  { t: 'ClearFake', d: '2023 年起的假瀏覽器更新攻擊活動，EtherHiding 的起源。' },
+  { t: 'loader（載入器）', d: '負責去拿下一階段內容的小程式。' },
+  { t: 'get()／update()', d: '合約的「讀」與「寫」功能。' },
+  { t: '三層合約', d: 'Router（總機）、Logic（分機）、Storage（保險櫃）。' },
+  { t: 'Base64', d: '編碼，不是加密，任何人都能解回來。' },
+  { t: 'AES 加密', d: '真正的加密，沒有金鑰解不開。' },
+]} />
+
+<Takeaways items={[
+  'EtherHiding 讓被入侵網站用免費的 eth_call 去讀合約裡的下一步指示。',
+  '攻擊者改一次只花幾毛到一點多美元，所有網站同步換；後期用三層合約與加密，越來越難從內容判斷。',
+  '帳本刪不掉，但讀取要經過中心化的 RPC／API，這是防守點。',
+]} />
+
+<Quiz questions={[
+  { q: 'EtherHiding 這個名稱是在哪一天公開的？', options: ['2019 年 9 月', '2023 年 8 月 6 日', '2023 年 10 月 13 日', '2025 年 10 月 16 日'], answer: 2, explain: '2023-10-13 Guardio Labs 發表命名。8 月 6 日是 McEoin 命名 ClearFake 的日子。' },
+  { q: 'ClearFake 為什麼把下一步程式搬到區塊鏈上？', options: ['因為區塊鏈比較快', '因為原本用的 Cloudflare 服務被封鎖了', '因為幣安邀請他們', '因為這樣可以賺錢'], answer: 1, explain: '雲端服務被封鎖後，攻擊者改用刪不掉的區塊鏈。' },
+  { q: '在 EtherHiding 流程裡，誰需要付手續費？', options: ['每一位讀取的訪客', '只有更新合約資料的攻擊者', '被入侵的網站站長', '幣安'], answer: 1, explain: '讀取（eth_call）免費，寫入才要付費。' },
+  { q: '三層合約架構中，網站上的小程式為什麼「幾乎不用改」？', options: ['因為它只需要記住第一層（總機）的位址，後面要換的都在第三層', '因為小程式會自己更新', '因為三層合約不需要網路', '因為站長會幫忙改'], answer: 0, explain: '攻擊者只要改第三層（保險櫃），總機號碼不變。' },
+  { q: '「每個被入侵的網站都會有一個專屬合約」這句話？', options: ['正確', '通常不正確，大量網站常共用同一個或一小組合約'], answer: 1, explain: '共用合約比較便宜，也讓攻擊者改一次就全部同步。' },
+  { q: '哪一句最能描述 EtherHiding 的防守切入點？', options: ['把區塊鏈關掉', '去中心化的帳本，中心化的入口', '叫幣安刪除合約', '不要用瀏覽器'], answer: 1, explain: '攻擊者讀帳本幾乎都經過公開 RPC 或 API，這裡可以監控與過濾。' },
+  { q: '後期版本把合約裡的資料用 AES 加密，對防禦者代表什麼？', options: ['完全沒影響', '越難從內容判斷，要搭配觀察行為', '代表攻擊結束了', '代表資料可以被刪除'], answer: 1, explain: '內容越難看懂，就越要靠「誰、用什麼程式、連去哪裡」這類行為來偵測。' },
+  { q: '本章合約示意中，get() 的作用是？', options: ['讓任何人免費讀出合約裡存的文字', '讓攻擊者付費寫入新文字', '刪除合約', '轉帳'], answer: 0, explain: 'update() 是寫，get() 是讀。' },
+]} />
+
+<Sources items={[
+  { title: 'Guardio Labs：“EtherHiding”（2023-10-13）', url: 'https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts', note: '命名、合約行為、0.02–0.60 美元' },
+  { title: 'Randy McEoin：ClearFake Malware Analysis（2023-08-06）', url: 'https://rmceoin.github.io/malware-analysis/2023/08/06/clearfake.html', note: 'ClearFake 命名（本站轉引自 SoL 講義）' },
+  { title: 'Google GTIG：UNC5142 Leverages EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/unc5142-etherhiding-distribute-malware', note: '三層合約、2024-11、AES-GCM、0.25–1.50 美元' },
+  { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding', note: '2023-09 起源、更新 20 次以上平均 1.37 美元' },
+  { title: 'Chainalysis（2026-09-17）', url: 'https://www.chainalysis.com/blog/etherhiding-blockchain-dead-drops/' },
+  { title: 'SoL 課程講義（未公開）：第 01 章 §3–4、第 02 章全章' },
+]} />

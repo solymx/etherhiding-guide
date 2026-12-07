@@ -1,0 +1,89 @@
+---
+title: 第 0 章　歡迎與學習地圖
+description: 這個網站在講什麼、怎麼讀、以及本站的安全原則。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '<strong>EtherHiding</strong>：攻擊者把「下一步要做什麼」藏在區塊鏈上，讓被入侵的網站或惡意程式去讀。',
+  '因為區塊鏈上的資料<strong>刪不掉</strong>，傳統「把壞網站關掉」的做法對它不太有效。',
+  '但它還是要靠<strong>騙你動手</strong>（假更新、假驗證）才能得逞，所以一般人學會辨認就能擋下大部分攻擊。',
+]} />
+
+<Analogy title="一場找不到藏寶圖的捉迷藏">
+想像一群小偷每天換地方藏贓物。他們不用電話聯絡，而是在**全城共用、用永久墨水寫的公佈欄**上留暗號：「今天去 3 號倉庫」。警察可以查封倉庫，卻沒辦法把公佈欄上的字擦掉；小偷隔天再寫一行「改去 5 號倉庫」就好。
+
+EtherHiding 裡的「公佈欄」就是區塊鏈，「暗號」就是藏在上面的設定或程式碼。
+</Analogy>
+
+## 這個網站在講什麼？
+
+2023 年 10 月，資安公司 Guardio Labs 發現一群攻擊者入侵大量 <Term d="一種很多人用來架網站的免費軟體，全世界有非常多部落格、公司官網都用它。">WordPress</Term> 網站，並把惡意程式的下一步內容藏在 <Term d="一種「人人都能看、沒人能偷改」的公用電子帳本，比特幣、以太坊都是區塊鏈。第 2 章會詳細解釋。">區塊鏈</Term>上。Guardio 把這個手法取名為 **EtherHiding**。
+
+之後幾年，這個手法從「騙一般網友下載假更新」，一路擴散到北韓駭客的「假面試」、開發者用的套件，到 2026 年還有超過 5,400 個小企業網站被植入（據 Netskope 統計）。本站會由淺入深，帶你看懂：
+
+1. 網站為什麼會被入侵（第 1 章）
+2. 區塊鏈和 <Term d="放在區塊鏈上、會自動執行的小程式。可以想成一台釘在公用帳本上的自動販賣機。">智慧合約</Term>到底是什麼（第 2 章）
+3. 攻擊者為什麼要把指示藏起來（第 3 章）
+4. EtherHiding 怎麼運作（第 4 章）、怎麼騙你動手（第 5 章）
+5. 真實案例與演進（第 6、7 章）
+6. 一般人、站長、企業各自怎麼防（第 8 章）
+
+<Figure src="diagrams/ch00-map.svg" alt="本站學習地圖：基礎觀念、攻擊怎麼運作、真實世界、防禦與練習四個階段，以及給資安人員的進階附錄" caption="圖 0-1　學習地圖" source="本站章節規劃" />
+
+## 怎麼讀？兩條路線
+
+- 🟢 **一般讀者主線**：照第 0～10 章順序讀，每章大約 10～20 分鐘。看到虛線底線的詞，滑鼠移上去（手機點一下）就有白話解釋。
+- 🔵 **資安人員進階線**：主線快速瀏覽後，直接看側欄的「進階附錄」，有 ATT&CK 對照、SOC 狩獵清單與精選 IoC。
+
+## 你現在的程度？
+
+不確定從哪裡開始？做做下面的自我評估：
+
+| 如果你…… | 建議從這裡開始 |
+| --- | --- |
+| 完全不知道網站怎麼被駭 | [第 1 章](../ch01-website-compromise/) |
+| 知道網站被駭，但說不出區塊鏈是什麼 | [第 2 章](../ch02-blockchain-basics/) |
+| 懂區塊鏈與智慧合約，想直接看攻擊 | [第 4 章](../ch04-etherhiding/) |
+| 只想知道怎麼保護自己或公司 | [第 8 章](../ch08-defense/) |
+| 本身是資安人員 | [進階附錄](../appendix/attack-mapping/) |
+
+<Aside type="caution" title="本站的安全原則">
+- 本站**只講概念、偵測與防禦**。所有程式碼都是極度刪節的「示意」，無法拿來攻擊。
+- 文中提到的網址、IP 一律寫成 `example[.]com` 這種「已拆除引信」（defang）的格式，避免誤點。
+- **請不要**為了「看看長怎樣」去造訪文中提到的可疑網站或執行任何來路不明的指令。
+</Aside>
+
+<TermCards items={[
+  { t: 'EtherHiding', d: '把惡意設定或程式碼藏在區塊鏈智慧合約裡，再讓受害端「只讀不寫」地取出來的攻擊手法。2023 年由 Guardio Labs 命名。' },
+  { t: '區塊鏈', d: '人人能看、很難竄改、由很多電腦共同保存的公用電子帳本。' },
+  { t: '智慧合約', d: '放在區塊鏈上的小程式，像一台自動販賣機。' },
+  { t: 'WordPress', d: '很普及的架站軟體，因為用的人多，也最常被攻擊者鎖定。' },
+]} />
+
+<Takeaways items={[
+  'EtherHiding 是把「下一步指示」藏在刪不掉的區塊鏈上。',
+  '它仍然需要騙你動手，所以學會辨認誘餌非常有用。',
+  '本站分一般主線與資安進階線，每章都有測驗可以自我檢查。',
+]} />
+
+<Quiz questions={[
+  { q: 'EtherHiding 這個名字是哪一家公司取的？', options: ['Google', 'Guardio Labs', 'Microsoft', '幣安（Binance）'], answer: 1, explain: 'Guardio Labs 的 Nati Tal 與 Oleg Zaytsev 在 2023 年 10 月 13 日發表的分析中取了這個名字。' },
+  { q: '為什麼 EtherHiding 讓「把壞網站關掉」變得比較沒效？', options: ['因為它用的電腦特別快', '因為藏在區塊鏈上的資料很難被刪除', '因為它只攻擊手機', '因為它不需要網路'], answer: 1, explain: '區塊鏈的資料一旦寫進去就幾乎刪不掉，攻擊者只要改寫一筆新資料就能換地方。' },
+  { q: '本站會提供可以實際攻擊的程式碼嗎？', options: ['會，方便練習', '不會，只講概念、偵測與防禦'], answer: 1, explain: '本站只提供極度刪節的示意，目的是看懂與防禦。' },
+]} />
+
+<Sources items={[
+  { title: 'Guardio Labs：“EtherHiding” — Hiding Web2 Malicious Code in Web3 Smart Contracts（2023-10-13）', url: 'https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts' },
+  { title: 'Netskope Threat Labs：Malware on the Blockchain: An Ongoing Campaign’s New WebRTC Twist（2026-08-31）', url: 'https://threatlabs.netskope.com/blog/2026/09/malware-on-the-blockchain-an-ongoing-campaigns-new-webrtc-twist', note: '「超過 5,400 個網站」為 Netskope 遙測統計' },
+  { title: 'SoL 課程講義（未公開）：README、第 01 章' },
+]} />

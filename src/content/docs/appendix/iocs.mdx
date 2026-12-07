@@ -1,0 +1,71 @@
+---
+title: 附錄 C　精選 IoC（已去武裝化）
+description: 從公開報告精選、適合教學與監控的入侵指標，以合約與交易為主。
+---
+
+import Sources from "../../../components/Sources.astro";
+import { Aside } from "@astrojs/starlight/components";
+
+> **IoC（入侵指標）**是可以用來辨識攻擊的線索，例如惡意網域、合約地址。
+> **Defang（去武裝化）**是把網域寫成 `example[.]com` 這種點不開的格式，避免有人不小心點到。
+
+<Aside type="caution" title="使用前必讀">
+- 本頁只收錄**少量精選**指標，以耐久的**合約、錢包、交易**為主；完整清單請看原始報告。
+- 所有指標都已在 **2026 年 12 月 7 日（台灣時間）** 對照原始報告網頁確認出現在原文中，但 IoC 會過時，使用前請再核對。
+- 合約地址與交易雜湊只是區塊鏈上的編號，**不是網址**。請只用來比對紀錄，**不要**拿去對活的系統做任何驗證或互動。
+- 對外分享情報時，請附上來源報告、日期與你自己的觀測時間。
+</Aside>
+
+## C.1　Guardio Labs（2023-10-13）：ClearFake 第一代
+
+| 類型 | 指標 | 說明 |
+|---|---|---|
+| BSC 合約 | `0x7f36D9292e7c70A204faCC2d255475A861487c60` | 存放下一階段程式碼（第 9 章觀察對象） |
+| 函式選擇器 | `0x6d4ce63c` | 讀取用的功能代碼 |
+| 網域示例 | `921hapudyqwdvy[.]com` | 報告列出的輪換網域之一，會隨合約更新而更換 |
+
+## C.2　Google GTIG（2025-10-16）：UNC5142 三層合約（主基礎設施）
+
+| 層級 | BSC 合約 |
+|---|---|
+| 第一層 Router | `0x9179dda8B285040Bf381AABb8a1f4a1b8c37Ed53` |
+| 第二層 Logic | `0x8FBA1667BEF5EdA433928b220886A830488549BD` |
+| 第三層 Storage | `0x53fd54f55C93f9BCCA471cD0CcbaBC3Acbd3E4AA` |
+| 營運錢包（部署與更新） | `0xF5B962Cca374de0b769617888932250363C5971B` |
+
+GTIG 另列有第二套基礎設施的合約與資金錢包，請見原文。
+
+## C.3　Google GTIG（2025-10-16）：UNC5342（北韓相關）
+
+| 類型 | 指標 | 說明 |
+|---|---|---|
+| BSC 合約 | `0x8eac3198dd72f3e07108c4c7cff43108ad48a71c` | 存放第二階段下載器 JADESNOW |
+| BSC 合約擁有者 | `0x9bc1355344b54dedf3e44296916ed15653844509` | |
+| 以太坊交易 | `0x86d1a21fd151e344ccc0778fd018c281db9d40b6ccd4bdd3588cb40fade1a33a` | INVISIBLEFERRET.JAVASCRIPT |
+| 以太坊交易 | `0xc2da361c40279a4f2f84448791377652f2bf41f06d18f19941a96c720228cd0f` | 被拆開的 INVISIBLEFERRET.JAVASCRIPT |
+| 以太坊交易 | `0xf9d432745ea15dbc00ff319417af3763f72fcf8a4debedbfceeef4246847ce41` | 額外的憑證竊取元件 |
+
+## C.4　其他報告（各一筆代表）
+
+| 來源 | 類型 | 指標 |
+|---|---|---|
+| Socket（2024-10-31）npm 活動 | 以太坊合約 | `0xa1b40044EBc2794f207D45143Bd82a1B86156c6b` |
+| eSentire（2026-03-12）Tsundere 新世代 | 合約 | `0x2B77671cfEE4907776a95abbb9681eee598c102E` |
+| Cribl（2026-08-11）Polygon ClickFix | Polygon 合約 | `0x0C7Cb01C83203aC0a50Abc3a9AFF3c9Ca727eF55` |
+
+## C.5　怎麼用這些 IoC
+
+1. **先監控合約與營運錢包**，再監控常常更換的網域。
+2. 在網路設備上比對 `eth_call` 請求裡的目標地址（不分大小寫）。
+3. 對**測試網** RPC 的告警，在非開發環境通常比主網更準。
+4. 情報會過時：本頁地址只是起點，行為與 RPC 目的地類型比單一地址更耐用（見[附錄 B](../hunting/)）。
+
+<Sources items={[
+  { title: 'Guardio Labs：“EtherHiding”（2023-10-13）', url: 'https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts' },
+  { title: 'Google GTIG：UNC5142 Leverages EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/unc5142-etherhiding-distribute-malware' },
+  { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding' },
+  { title: 'Socket（2024-10-31）', url: 'https://socket.dev/blog/massive-npm-malware-campaign-leverages-ethereum-smart-contracts' },
+  { title: 'eSentire（2026-03-12）', url: 'https://www.esentire.com/blog/muddywater-apt-tsundere-botnet-etherhiding-the-c2' },
+  { title: 'Cribl（2026-08-11）', url: 'https://cribl.io/blog/cribl-secops-uncovers-etherhiding-malware-campaign-on-the-blockchain/' },
+  { title: 'SoL 課程講義（未公開）：附錄 IoC §A–§F' },
+]} />

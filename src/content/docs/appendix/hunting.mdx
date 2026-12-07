@@ -1,0 +1,75 @@
+---
+title: 附錄 B　SOC 威脅獵捕清單
+description: 可以直接帶進 SOC 的獵捕提問，以及 2024–2026 年公開報告的新線索。
+---
+
+import Sources from "../../../components/Sources.astro";
+import { Aside } from "@astrojs/starlight/components";
+
+> **這頁寫給誰**：SOC 分析師、藍隊。**威脅獵捕（Threat Hunting）**是主動去紀錄裡找「還沒被告警抓到」的攻擊。
+
+## B.1　核心心法
+
+高訊號通常不是「有人連了區塊鏈」，而是：**誰、用什麼程式、呼叫了哪個方法、對準哪一個合約**。
+
+財務部、Web3 團隊的錢包擴充套件與正常開發，會合法產生大量 `eth_call`。這些資產應進允許清單或分開調校，不要把「任何 RPC」都當成惡意。
+
+## B.2　六個定期獵捕問題
+
+1. 過去 30 天，有哪些**非開發、非財務**的工作站解析了 BSC RPC（例如 `bsc-dataseed*`）、各種 `*-testnet*` RPC，或 `rpc.ankr.com` 這類公開 RPC？
+2. 發出這些連線的是瀏覽器，還是 `node`、`powershell`、`bash`？父程序是誰？
+3. 如果看得到 HTTP 內容：有沒有 `eth_call` 搭配已知合約或函式選擇器？
+4. 同一時段有沒有 ClickFix 行為、`mshta`、編碼過的 PowerShell，或異常的 npm／VS Code 擴充套件安裝？
+5. 對外連線之後，有沒有新的持久化、新瀏覽器擴充套件，或錢包相關檔案被改動？
+6. 如果已經知道合約地址：鏈上最近一次更新是什麼時候？需不需要更新封鎖清單？
+
+把這些問題做成定期獵捕，比幻想「把區塊鏈關掉」更實際。
+
+## B.3　提高優先級的組合
+
+- 一般員工瀏覽**與加密貨幣無關**的網站後，立刻對 RPC 發 `eth_call`（水坑情境）。
+- `node`、`python`、`bash`、`osascript` 從使用者快取或暫存資料夾啟動後連 RPC。
+- 同一台電腦稍早有剪貼簿寫入、`mshta`、PowerShell `-EncodedCommand`，或 `curl | bash` 這類模式。
+- 目的地是**測試網** RPC，但該單位根本不開發區塊鏈。
+
+## B.4　2024–2026 年公開報告帶來的新線索
+
+| # | 線索 | 依據 |
+|---|---|---|
+| 1 | 把**整個測試網 RPC 池**當成高信心訊號，不要只封當下看到的那一個端點 | Netskope 2026-08-31；Trend Micro 2026-05-26 |
+| 2 | 合約回傳的不一定是 ClickFix；WebRTC／UDP 的後續通道網頁代理可能看不見 | Netskope 2026-08-31 |
+| 3 | 行為鏈比網域耐用：排程工作 → PowerShell → 對外 Polygon RPC → 陌生網域回連 | GuidePoint |
+| 4 | 開發者電腦與 CI/CD 要獨立監控；Web 伺服器連以太坊 RPC 也要注意 | Socket 2024；Unit 42 2026；Sysdig 2025 |
+| 5 | 樣本常同時查多家 RPC（例如 EtherRAT 查 9 個並取多數結果）；封單一家不夠，要關聯「短時間對多家 RPC 發相似查詢」 | Sysdig 2025；Socket 2024 |
+| 6 | 合約世代會換：eSentire 2026 看到的 Tsundere 合約已不同於 Socket 2024 的 | eSentire 2026；Socket 2024 |
+| 7 | **不要只盯 eth_call**：交易資料型用查交易的方法，Solana 用 `getSignaturesForAddress` 一類方法 | Unit 42 2026-10-07；Talos 2026-11-18 |
+| 8 | 限制網頁寫入剪貼簿、盯住 mshta 等高風險系統工具 | Trend Micro 2026；Microsoft 2025 |
+| 9 | WordPress 以外的入口：假遊戲／破解、VS Code 擴充套件、npm 安裝腳本、對外的脆弱 Web 框架 | 講義彙整；Kaspersky 2025；Koi／Palo Alto 2025；Sysdig 2025 |
+
+## B.5　教學用偵測概念（不是正式規則）
+
+以下是**概念示意**，只說明「要把哪些欄位關聯起來」。正式使用前一定要加入貴單位的允許清單並調校，否則誤報非常高。
+
+```text
+條件 A：目的主機屬於「公開 RPC／測試網 RPC」清單
+條件 B：請求內容包含 eth_call 或 eth_getStorageAt
+條件 C：來源電腦不在 Web3／財務／開發允許清單
+條件 D（加分）：發起程序不是一般瀏覽器，或同時段有 ClickFix 跡象
+告警：A 且 B 且 C；有 D 時提高嚴重度
+```
+
+公開可參考的產品化規則：Elastic 有 macOS 預建規則 *Potential Etherhiding C2 via Blockchain Connection*（講義第 04 章 §2.3 有介紹）。GTIG 也在 UNC5342 文中公開了 JADESNOW 的 YARA 規則，請直接看原文。
+
+<Sources items={[
+  { title: 'Netskope Threat Labs（2026-08-31）', url: 'https://threatlabs.netskope.com/blog/2026/09/malware-on-the-blockchain-an-ongoing-campaigns-new-webrtc-twist' },
+  { title: 'Trend Micro（2026-05-26）', url: 'https://www.trendmicro.com/en/research/26/e/smart-contracts-for-command-and-control.html' },
+  { title: 'GuidePoint Security：EtherHiding Exposed', url: 'https://www.guidepointsecurity.com/blog/etherhiding-exposed-deep-dive/' },
+  { title: 'Unit 42（2026-10-07）', url: 'https://unit42.paloaltonetworks.com/web3-cloud-supply-chain-attacks/' },
+  { title: 'Cisco Talos（2026-11-18）', url: 'https://blog.talosintelligence.com/the-challenge-of-defending-against-bulletproof-dead-drops-on-public-blockchains/' },
+  { title: 'Sysdig：EtherRAT（2025-12-08）', url: 'https://www.sysdig.com/blog/etherrat-dprk-uses-novel-ethereum-implant-in-react2shell-attacks' },
+  { title: 'Socket（2024-10-31）', url: 'https://socket.dev/blog/massive-npm-malware-campaign-leverages-ethereum-smart-contracts' },
+  { title: 'eSentire（2026-03-12）', url: 'https://www.esentire.com/blog/muddywater-apt-tsundere-botnet-etherhiding-the-c2' },
+  { title: 'Microsoft：Think before you Click(Fix)（2025-08-21）', url: 'https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/' },
+  { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding', note: 'JADESNOW YARA' },
+  { title: 'SoL 課程講義（未公開）：第 04 章 §2、§6、§7' },
+]} />

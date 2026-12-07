@@ -1,0 +1,11 @@
+---
+/** SVG 圖解。src 是 public/ 底下的相對路徑（例如 diagrams/ch04-flow.svg），會自動加上 base path。 */
+interface Props { src: string; alt: string; caption?: string; source?: string }
+const { src, alt, caption, source } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const url = base + src.replace(/^\//, '');
+---
+<figure class="eg-figure">
+  <img src={url} alt={alt} loading="lazy" decoding="async" />
+  {caption && <figcaption>{caption}{source && <> （圖解為本站自繪；資料依據：<span set:html={source} />）</>}</figcaption>}
+</figure>

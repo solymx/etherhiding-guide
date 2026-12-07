@@ -1,0 +1,16 @@
+flowchart TB
+  subgraph R1[" "]
+    direction LR
+    G1["第一代 2023<br/>單一合約、幾乎沒加密<br/>假瀏覽器更新"] -->|"對抗：被標記、太好認"| G2["第二代 2024<br/>三層合約、加密<br/>ClickFix 假驗證"]
+  end
+  subgraph R2[" "]
+    direction LR
+    G3["第三代 2025<br/>多條鏈＋交易資料<br/>國家級採用、開發者工具"] -->|"對抗：成本、只盯 EVM"| G4["第四代 2026<br/>測試網、Polygon、Solana<br/>甚至不必部署合約"]
+  end
+  R1 -->|"對抗：單點追蹤"| R2
+  style R1 fill:#ffffff,stroke:#ffffff
+  style R2 fill:#ffffff,stroke:#ffffff
+  style G1 fill:#e0f2fe,stroke:#0e7490
+  style G2 fill:#dbeafe,stroke:#1d4ed8
+  style G3 fill:#fef3c7,stroke:#b45309
+  style G4 fill:#fee2e2,stroke:#b91c1c

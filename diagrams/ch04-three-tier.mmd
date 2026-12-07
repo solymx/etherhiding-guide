@@ -1,0 +1,8 @@
+flowchart TB
+  J["被入侵網站上的小程式<br/>（幾乎不用改）"] -->|"查詢"| L1["第一層：Router 總機<br/>告訴你下一層在哪"]
+  L1 --> L2["第二層：Logic 分機<br/>檢查訪客環境、決定流程"]
+  L2 --> L3["第三層：Storage 保險櫃<br/>誘餌網址、解密金鑰"]
+  L3 --> OFF["鏈外的誘餌頁與檔案"]
+  ATK["攻擊者錢包"] -.->|"便宜的交易<br/>只改第三層"| L3
+  style L3 fill:#fef3c7,stroke:#b45309
+  style ATK fill:#fee2e2,stroke:#b91c1c

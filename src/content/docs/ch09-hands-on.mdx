@@ -1,0 +1,89 @@
+---
+title: 第 9 章　安全動手體驗（可選）
+description: 只用區塊瀏覽器「唯讀」觀察一個已公開報告過的惡意合約：寫入是公開的，讀取是看不見的。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '這個練習<strong>只看不碰</strong>：用 BscScan 觀察 Guardio 在 2023 年公開的 ClearFake 合約。',
+  '你會親眼看到：攻擊者每一次「更新」都公開留在帳本上，但「誰讀過」完全看不到。',
+  '<strong>不解碼、不執行、不造訪任何可疑網址。</strong>',
+]} />
+
+<Analogy title="在博物館隔著玻璃看證物">
+我們要做的是「隔著玻璃看」：看這個合約什麼時候被建立、被改了幾次。我們**不打開證物袋**——不去解開裡面存的內容，更不去執行它。
+</Analogy>
+
+<Aside type="danger" title="開始前請先讀完（安全守則）">
+1. 只使用區塊瀏覽器（BscScan）**看公開紀錄**，不要點任何「連接錢包」按鈕。
+2. **不要**嘗試解碼交易內容，**不要**把任何內容貼到瀏覽器主控台、PowerShell、終端機執行。
+3. **不要**造訪報告中提到的任何網域或 IP，即使已經「過期」。
+4. 建議用一個沒有登入任何帳號的瀏覽器設定檔進行。
+5. 這只是觀察練習；在公司環境請先取得主管或資安單位同意。
+
+這些守則和 SoL 課程講義的實驗安全規範一致（講義第 05 章 §4.1）。
+</Aside>
+
+## 9.1　我們要看什麼？
+
+<Figure src="diagrams/ch09-visible.svg" alt="區塊瀏覽器看得到：合約何時建立、誰建立、每一次更新交易、更新時寫入的資料（多半編碼過）。區塊瀏覽器看不到：哪些訪客讀過這個合約、被讀了幾次。" caption="圖 9-1　區塊瀏覽器看得到與看不到的" source="Guardio Labs、Google GTIG" />
+
+觀察對象是 Guardio Labs 在 2023 年報告中公開的 BSC 合約（ClearFake 第一代）：
+
+```text
+0x7f36D9292e7c70A204faCC2d255475A861487c60
+```
+
+（合約位址不是網址，無法「點開中毒」；但請照守則只在 BscScan 上看。）
+
+## 9.2　步驟
+
+<Steps>
+1. 打開 BSC 的區塊瀏覽器 [BscScan](https://bscscan.com/)，在上方搜尋框貼上上面的合約位址。
+2. **看警告標籤**：頁面可能顯示紅色警示或「Phish／Hack」之類的標籤。Guardio 在 2023 年看到的標籤是 `Fake_Phishing2561`。想一想：標籤會讓程式讀不到它嗎？（答案在第 2 章：不會。）
+3. **看建立時間**：找到這個合約是哪一天、由哪個地址建立的。Guardio 記錄的建立日期是 2023 年 9 月 9 日（BscScan 顯示的是 UTC 時間）。
+4. **看交易列表**：列表裡的每一筆，都是有人對這個合約「寫入」。留意「Method」欄位，Guardio 描述攻擊者用 `update` 類的功能寫入新內容；每筆旁邊還有手續費。
+5. **到此為止**：你已經看到「寫入是公開、而且很便宜」。**不要**點開去解碼內容。
+6. **最後想一想**：整個頁面裡，有沒有任何地方告訴你「有哪些網站訪客讀過這個合約」？——沒有。因為 `eth_call` 讀取不會留在帳本上。
+</Steps>
+
+## 9.3　這個練習告訴我們什麼？
+
+- **對受害者「隱形」，對防守方「透明」**：讀取看不到，但攻擊者每一次改設定都攤在陽光下。防守方可以持續觀察已知合約，知道它何時又被更新（講義第 04 章 §4）。
+- **追錢包可以找到更多合約**：例如 Trend Micro 發現四個合約共用同一個部署錢包；講義也記錄 Cribl 從一個合約擴展追到四個。
+- **合約位址比網域耐用**：網域可以一天一換，入口合約常常穩定得多，適合當長期監控的情報。
+
+<TermCards items={[
+  { t: 'BscScan', d: 'BSC 的區塊瀏覽器，可查合約、交易、地址。' },
+  { t: 'Method', d: '交易呼叫了合約的哪個功能，例如 update。' },
+  { t: 'UTC', d: '世界協調時間，台灣時間要再加 8 小時。' },
+  { t: '部署錢包', d: '建立合約的那個錢包，常可用來追出同一批合約。' },
+]} />
+
+<Takeaways items={[
+  '在區塊瀏覽器上看得到每一次寫入，但看不到誰讀過。',
+  '防守方可以把已知合約與部署錢包當成長期監控的情報。',
+  '觀察練習只看不碰：不解碼、不執行、不造訪可疑網址。',
+]} />
+
+<Quiz title="觀察題" questions={[
+  { q: '在 BscScan 的合約頁面上，你「看不到」下列哪一項？', options: ['合約建立時間', '每一次更新交易', '哪些網站訪客讀過這個合約', '每筆交易的手續費'], answer: 2, explain: 'eth_call 讀取不會留在帳本上。' },
+  { q: '合約頁面顯示紅色釣魚警告，代表？', options: ['合約已被刪除', '程式就讀不到它了', '只是提醒查看的人，程式仍能讀取', '攻擊者已被逮捕'], answer: 2, explain: 'Guardio 指出標籤不會讓 eth_call 失效。' },
+  { q: '這個練習中，下列哪個動作是「禁止」的？', options: ['在 BscScan 搜尋合約位址', '看交易列表', '把交易內容解碼後貼到終端機執行', '記下建立日期'], answer: 2, explain: '只看不碰：不解碼、不執行。' },
+]} />
+
+<Sources items={[
+  { title: 'Guardio Labs：“EtherHiding”（2023-10-13）', url: 'https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts', note: '合約位址、標籤、建立日期' },
+  { title: 'BscScan', url: 'https://bscscan.com/' },
+  { title: 'Trend Micro（2026-05-26）', url: 'https://www.trendmicro.com/en/research/26/e/smart-contracts-for-command-and-control.html', note: '四個合約共用部署錢包' },
+  { title: 'SoL 課程講義（未公開）：第 04 章 §4、第 05 章 §4（實驗 A）' },
+]} />

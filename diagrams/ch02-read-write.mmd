@@ -1,0 +1,15 @@
+flowchart LR
+  subgraph W["寫入：要付手續費、會留下紀錄"]
+    direction TB
+    O["合約擁有者的錢包"] -->|"送出交易＋付 gas"| B1[("區塊鏈帳本")]
+    B1 --> R1["所有人都看得到：誰、何時、寫了什麼"]
+  end
+  subgraph Rd["讀取：免費、帳本上不留紀錄"]
+    direction TB
+    V["任何人的程式"] -->|"eth_call：只看不寫"| P["RPC 服務窗口"]
+    P --> B2[("區塊鏈帳本")]
+    B2 -.->|"回傳目前存的資料"| V
+  end
+  W ~~~ Rd
+  style W fill:#fef3c7,stroke:#b45309
+  style Rd fill:#e0f2fe,stroke:#0e7490

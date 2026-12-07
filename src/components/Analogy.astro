@@ -1,0 +1,9 @@
+---
+/** 生活比喻框 */
+interface Props { title?: string }
+const { title = '打個比方' } = Astro.props;
+---
+<section class="eg-box eg-analogy" aria-label="比喻">
+  <p class="eg-box__title">💡 {title}</p>
+  <div><slot /></div>
+</section>

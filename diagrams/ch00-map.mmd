@@ -1,0 +1,23 @@
+flowchart TB
+  subgraph A["基礎觀念"]
+    direction LR
+    C0(["第0章 開始"]) --> C1["第1章 網站被入侵"] --> C2["第2章 區塊鏈白話版"] --> C3["第3章 死信箱與 C2"]
+  end
+  subgraph B["攻擊怎麼運作"]
+    direction LR
+    C4["第4章 EtherHiding 原理"] --> C5["第5章 三種誘餌"]
+  end
+  subgraph C["真實世界"]
+    direction LR
+    C6["第6章 真實案例"] --> C7["第7章 手法演進"]
+  end
+  subgraph D["防禦與練習"]
+    direction LR
+    C8["第8章 怎麼防"] --> C9["第9章 安全動手看"] --> C10(["第10章 總複習"])
+  end
+  A --> B --> C --> D
+  D -.->|"資安人員"| AX["進階附錄"]
+  style A fill:#f0f9ff,stroke:#0e7490
+  style B fill:#fffbeb,stroke:#b45309
+  style C fill:#f8fafc,stroke:#64748b
+  style D fill:#ecfdf5,stroke:#047857

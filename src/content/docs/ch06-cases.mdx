@@ -1,0 +1,137 @@
+---
+title: 第 6 章　真實案例
+description: ClearFake／UNC5142、北韓 UNC5342 假面試、開發者套件與擴充套件、2026 年測試網與 Polygon 活動、Tsundere 與 MuddyWater 的歸屬爭議。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '兩條主線：<strong>UNC5142</strong>（賺錢、廣撒網、入侵 WordPress）與 <strong>UNC5342</strong>（北韓相關、假面試、偷加密貨幣）。',
+  '2024 年後擴散到<strong>開發者工具</strong>：npm 套件、VS Code 擴充套件都出現用區塊鏈藏 C2 的案例。',
+  '分清楚三層：<strong>技術</strong>（EtherHiding）、<strong>活動</strong>（ClearFake、Contagious Interview）、<strong>行為者</strong>（UNC5142、UNC5342）；各家廠商的分類不一定相同。',
+]} />
+
+<Analogy title="同一種手法，不同的犯案集團">
+EtherHiding 像是一種「開鎖技巧」。學會它的有專偷大樓的集團（UNC5142），也有專門假扮面試官的間諜（UNC5342），後來還有人把它用在偷開發者的工具箱。看案例時，請記得問三個問題：**誰說的？什麼時候？他們怎麼知道的？**
+</Analogy>
+
+<Figure src="diagrams/ch06-timeline.svg" alt="時間軸：2023 年 7 月 ClearFake 出現、9 月合約部署在 BSC、10 月 13 日 Guardio 命名；2024 年 ClickFix 興起、11 月 UNC5142 改用三層合約、npm 套件開始用以太坊合約；2025 年 2 月起北韓 UNC5342 採用、開發者擴充套件被濫用、10 月 16 日 Google 發表兩篇專文；2026 年改用 BSC 測試網與 Polygon、5,400 多個網站被植入、Unit 42 整理三代演化。" caption="圖 6-1　EtherHiding 大事記" source="Guardio、Google GTIG、Socket、Netskope、Unit 42 等，見本章來源" />
+
+## 6.1　ClearFake／UNC5142：從假 Chrome 更新到三層合約
+
+- **誰**：Google GTIG 與 Mandiant 自 2023 年末追蹤的財務動機叢集 <Term d="Google GTIG／Mandiant 給「尚未歸屬到已知組織」的攻擊者叢集取的代號，UNC 是 uncategorized 的意思。">UNC5142</Term>，特徵是**不挑對象地**入侵有漏洞的 WordPress 網站。
+- **規模**：截至 2025 年 6 月，約 14,000 個網頁含有符合其注入風格的程式碼。
+- **演化**：下載器從 CLEARFAKE（約 2023 年末至 2024 年中，假 Chrome 更新）演化為 CLEARSHORT（多階段程式＋ClickFix 誘餌）；2024 年 11 月起改用三層合約、AES 加密（第 4 章）。
+- **最後的惡意程式**：觀察到 ATOMIC、VIDAR、LUMMAC.V2、RADTHIEF 等資訊竊取程式。**但 GTIG 明確表示不把這些最終惡意程式直接歸給 UNC5142**，因為可能是代別人散布。
+- **近況**：GTIG 觀察到的最後一次鏈上更新是 **2025 年 7 月 23 日**，之後未再看到 UNC5142 活動，可能是暫停或換了手法。
+
+**學到什麼**：同一個合約服務上萬個網站；「誰架水坑」和「誰寫最後的竊密程式」不一定是同一群人。
+
+## 6.2　北韓 UNC5342「假面試」：第一個被觀察到採用的國家級行為者
+
+- **誰**：GTIG 稱為 **UNC5342** 的北韓（DPRK）相關行為者。GTIG 表示這是他們**首次觀察到國家級行為者採用 EtherHiding**。
+- **何時**：2025 年 2 月起。
+- **怎麼做**（GTIG，2025-10-16）：
+  1. 透過假招募、假面試誘騙開發者下載惡意專案（第 5 章）。
+  2. 初始下載器 JADESNOW 透過 Binplorer 等**區塊瀏覽器 API**，讀取 BSC 上的合約取得下一階段。該合約前四個月更新 20 次以上，平均每次約 1.37 美元。
+  3. 下一階段再去讀**以太坊交易**：攻擊者把資料附在送往「燃燒地址」的交易裡，惡意程式只讀交易附帶的資料，收款地址本身不重要。
+  4. 最終安裝 INVISIBLEFERRET 後門，偷瀏覽器密碼、Cookie、信用卡、MetaMask／Phantom 錢包、1Password 等資料，打包傳回攻擊者伺服器與 Telegram。
+- GTIG 也提到，同一個 BSC 合約和 **2025 年 6 月** React Native Aria、GlueStack 的 npm 供應鏈攻擊有關聯。
+
+<Figure src="diagrams/ch06-two-lines.svg" alt="對照圖：UNC5142 動機是賺錢廣撒網，入口是被入侵的 WordPress，透過公開 RPC 與 eth_call 讀 BSC，誘餌從假更新到 ClickFix，結果是各種資訊竊取程式。UNC5342 動機是偷加密貨幣與間諜，入口是假徵才假面試，透過區塊瀏覽器 API 讀 BSC 合約與以太坊交易資料，工具是 JADESNOW 到 INVISIBLEFERRET，結果是竊取錢包與帳密。" caption="圖 6-2　兩條主線對照" source="Google GTIG 兩篇專文（2025-10-16）" />
+
+**學到什麼**：不只是合約裡的資料，「一筆交易附帶的資料」也能當死信箱；讀鏈也不一定用 `eth_call`，可以走區塊瀏覽器 API。
+
+## 6.3　進入開發者世界：套件、擴充套件與漏洞利用
+
+| 時間 | 誰發現 | 發生什麼事 |
+| --- | --- | --- |
+| 2024-10-31 | Socket | 大量惡意 npm 套件用**以太坊智慧合約**控制惡意程式、躲避偵測 |
+| 2025-10-18 | Koi Security（Palo Alto Networks 部落格） | **GlassWorm** 蠕蟲感染 OpenVSX 上的 VS Code 擴充套件，從 **Solana** 交易的 memo 欄位讀出 C2 |
+| 2025-11-20 | Kaspersky | **Tsundere** 殭屍網路從以太坊智慧合約取得 C2 位址，再用 WebSocket 連線 |
+| 2025-12-08 | Sysdig | **EtherRAT**：在 React2Shell 漏洞利用後植入，同時問 **9 個**公開以太坊 RPC，用「多數決」決定 C2；Sysdig 認為與北韓相關 |
+| 2026（Unit 42 於 10-07 整理） | Unit 42 | **ChainDrop** npm 蠕蟲（Shai-Hulud 家族）感染 400 多個套件，利用安裝前腳本偷雲端金鑰，並用 EtherHiding 查詢 C2 |
+
+這裡出現一個新名詞：<Term d="開發者用來分享程式元件的套件庫，例如 JavaScript 的 npm。開發者一個指令就能下載別人寫的套件，所以被植入惡意程式時影響很大。">套件庫（npm）</Term>。攻擊開發者的好處是：他們的電腦上常有雲端金鑰、程式碼與部署權限。
+
+**學到什麼**：EtherHiding 不只在網頁上，任何會連網的程式都能用它藏 C2；而且攻擊者會**同時問很多個 RPC**，只封鎖一兩個不夠。
+
+## 6.4　2026 年：測試網、Polygon 與更隱密的通道
+
+- **Trend Micro（2026-05-26）**：ClearFake 把合約放在 **BSC 測試網**（幣免費、手續費等於零）；四個合約共用同一個部署錢包，最舊的在分析前將近一年就部署了；最後同時投放 SectopRAT 與 ACRStealer 兩種惡意程式，並依作業系統分流 Windows 與 macOS 受害者。
+- **Netskope（2026-08-31）**：觀察期間超過 **5,400 個**被植入的小企業網站、橫跨 2,200 多個組織，平日每天超過 300 個網站在連 BSC 測試網 RPC。還發現一個新變體：不顯示 ClickFix，而是開一條 <Term d="瀏覽器內建、用來做視訊通話與點對點傳資料的技術。">WebRTC</Term> 隱密通道接收攻擊者的程式，網頁代理伺服器可能看不見。
+- **Polygon 鏈**：Cribl（2026-08-11）發現一個被入侵的 WordPress 網站，從 **Polygon** 合約取出 ClickFix 的第二段 C2 網域；GuidePoint 則發現一個至少從 2025 年 11 月就活躍的活動，惡意程式內建 9 個 Polygon RPC 輪流查詢 C2。
+- **Cisco Talos（2026-11-18）**：記錄北韓相關叢集 **UAT-12643** 用 Solana memo 交易藏加密的 C2 網址，並指出 TRON 等其他鏈也被用於多鏈備援。
+
+## 6.5　Tsundere 與 MuddyWater：為什麼「歸屬」要很小心
+
+2026 年 3 月，多家廠商把伊朗相關的 APT 組織 **MuddyWater** 和 Tsundere 殭屍網路連在一起：
+
+- **eSentire（2026-03-12）**：在被認為屬於 MuddyWater 的伺服器上，發現會部署 Tsundere 的檔案；Tsundere 會用 EtherHiding 從以太坊合約取得 C2。eSentire 認為 Tsundere 疑似是**俄羅斯來源的惡意程式即服務**，因為它會檢查受害電腦是否位於獨立國協國家，是的話就停止執行。
+- **Check Point Research（2026-03-10）**：提醒使用犯罪工具會造成**歸屬混淆**，讓不相關的活動被錯誤地串在一起；並評估 MuddyWater「很可能」把 Tsundere 當成工具之一。
+
+**學到什麼**：「用了同一個工具」不等於「是同一群人」。讀報告時，請注意作者用的是「確認」「評估」還是「可能」。
+
+## 6.6　整體趨勢：Chainalysis 怎麼說？
+
+Chainalysis 在 2026 年 9 月 17 日的報告中**聲稱**：
+
+- 區塊鏈輔助的網路攻擊年增約 **5.2 倍**；
+- 國家級行為者（如北韓、伊朗）已佔區塊鏈死信箱活動的**多數**；
+- 自從中國高容量開源 AI 模型推出後，這類活動上升約 **440%**。
+
+<Aside type="caution" title="怎麼看這些數字？">
+這些是 **Chainalysis 自己的統計與說法**，計算口徑由該公司定義。「AI 模型推出後上升」是時間上的相關，不等於證明了因果。引用時請寫「據 Chainalysis 稱」。
+</Aside>
+
+<TermCards items={[
+  { t: 'UNC5142', d: 'GTIG 代號：財務動機、入侵 WordPress、ClearFake／CLEARSHORT。' },
+  { t: 'UNC5342', d: 'GTIG 代號：北韓相關、假面試、JADESNOW、INVISIBLEFERRET。' },
+  { t: 'Contagious Interview', d: 'Unit 42 對北韓假面試活動的命名。' },
+  { t: 'npm', d: 'JavaScript 套件庫，供應鏈攻擊的熱門目標。' },
+  { t: '燃燒地址', d: '沒有人能動用的地址，常被當成「把資料寄過去」的收件地址。' },
+  { t: 'WebRTC', d: '瀏覽器內建的即時通訊技術，被用來開隱密通道。' },
+  { t: 'MaaS', d: '惡意程式即服務：犯罪者把惡意工具出租給別人用。' },
+]} />
+
+<Takeaways items={[
+  'UNC5142 廣撒網入侵網站；UNC5342 是北韓相關的假面試，兩者讀鏈方式不同。',
+  '這個手法已擴散到 npm、VS Code 擴充套件、測試網、Polygon、Solana。',
+  '讀報告要分清技術、活動、行為者，並留意「確認」與「可能」的差別。',
+]} />
+
+<Quiz title="小測驗：案例配對" questions={[
+  { q: '「入侵大量 WordPress 網站，2024 年 11 月起改用三層合約」是哪一個？', options: ['UNC5142', 'UNC5342', 'GlassWorm', 'Tsundere'], answer: 0, explain: 'Google GTIG 對 UNC5142 的描述。' },
+  { q: '「假面試、讀取送往燃燒地址的以太坊交易資料」是哪一個？', options: ['UNC5142', 'UNC5342', 'ChainDrop', 'EtherRAT'], answer: 1, explain: 'Google GTIG 對北韓 UNC5342 的描述。' },
+  { q: '「VS Code 擴充套件蠕蟲，從 Solana 交易的 memo 欄位讀 C2」是哪一個？', options: ['GlassWorm', 'Tsundere', 'ClearFake', 'SectopRAT'], answer: 0, explain: 'Koi Security 於 2025-10-18 公開。' },
+  { q: '「同時問 9 個 RPC，用多數決決定 C2」是哪一個？', options: ['EtherRAT', 'GlassWorm', 'UNC5142', 'ClickFix'], answer: 0, explain: 'Sysdig 2025-12-08 的分析。' },
+  { q: 'GTIG 是否把 VIDAR、LUMMAC.V2 等最終惡意程式直接歸給 UNC5142？', options: ['是', '否，因為可能是代別人散布'], answer: 1, explain: '架水坑的人和寫竊密程式的人不一定相同。' },
+  { q: 'Chainalysis 說相關活動「上升 440%」，最恰當的引用方式是？', options: ['業界公認上升 440%', '據 Chainalysis 稱上升約 440%', 'AI 造成上升 440%', '不能引用'], answer: 1, explain: '這是該公司的統計，應標明來源，也不宜寫成因果。' },
+]} />
+
+<Sources items={[
+  { title: 'Google GTIG：UNC5142 Leverages EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/unc5142-etherhiding-distribute-malware' },
+  { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding' },
+  { title: 'Socket：Massive npm malware campaign leverages Ethereum smart contracts（2024-10-31）', url: 'https://socket.dev/blog/massive-npm-malware-campaign-leverages-ethereum-smart-contracts' },
+  { title: 'Koi Security／Palo Alto Networks：GlassWorm（2025-10-18）', url: 'https://www.paloaltonetworks.com/blog/security-operations/glassworm-first-self-propagating-worm-using-invisible-code-hits-openvsx-marketplace/' },
+  { title: 'Kaspersky Securelist：Tsundere botnet（2025-11-20）', url: 'https://securelist.com/tsundere-node-js-botnet-uses-ethereum-blockchain/117979/' },
+  { title: 'Sysdig：EtherRAT（2025-12-08）', url: 'https://www.sysdig.com/blog/etherrat-dprk-uses-novel-ethereum-implant-in-react2shell-attacks' },
+  { title: 'Unit 42：Evolution of Web3 in Cloud Supply Chain Attacks（2026-10-07）', url: 'https://unit42.paloaltonetworks.com/web3-cloud-supply-chain-attacks/' },
+  { title: 'Trend Micro（2026-05-26）', url: 'https://www.trendmicro.com/en/research/26/e/smart-contracts-for-command-and-control.html' },
+  { title: 'Netskope Threat Labs（2026-08-31）', url: 'https://threatlabs.netskope.com/blog/2026/09/malware-on-the-blockchain-an-ongoing-campaigns-new-webrtc-twist' },
+  { title: 'Cribl：EtherHiding malware campaign on the blockchain（2026-08-11）', url: 'https://cribl.io/blog/cribl-secops-uncovers-etherhiding-malware-campaign-on-the-blockchain/' },
+  { title: 'GuidePoint Security：EtherHiding Exposed', url: 'https://www.guidepointsecurity.com/blog/etherhiding-exposed-deep-dive/' },
+  { title: 'Cisco Talos（2026-11-18）', url: 'https://blog.talosintelligence.com/the-challenge-of-defending-against-bulletproof-dead-drops-on-public-blockchains/' },
+  { title: 'eSentire：MuddyWater APT + Tsundere Botnet（2026-03-12）', url: 'https://www.esentire.com/blog/muddywater-apt-tsundere-botnet-etherhiding-the-c2' },
+  { title: 'Check Point Research：Iranian MOIS Actors & the Cyber Crime Connection（2026-03-10）', url: 'https://research.checkpoint.com/2026/iranian-mois-actors-the-cyber-crime-connection/' },
+  { title: 'Chainalysis（2026-09-17）', url: 'https://www.chainalysis.com/blog/etherhiding-blockchain-dead-drops/' },
+  { title: 'SoL 課程講義（未公開）：第 03 章全章、第 07 章' },
+]} />

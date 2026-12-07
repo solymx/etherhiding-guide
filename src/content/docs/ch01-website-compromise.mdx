@@ -1,0 +1,106 @@
+---
+title: 第 1 章　網站被入侵是怎麼回事？
+description: 用白話解釋網站怎麼運作、什麼是水坑攻擊與注入腳本，以及為什麼「只是看個網頁」也可能中招。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '網站被入侵，常見原因是<strong>外掛太舊有漏洞</strong>或<strong>管理員帳密外流</strong>。',
+  '攻擊者會在網頁裡<strong>偷塞一小段程式</strong>，每位訪客打開網頁時都會在自己的瀏覽器執行它。',
+  '訪客什麼都沒做錯也可能被導向假畫面——問題出在「本來被信任的網站」。',
+]} />
+
+<Analogy title="水坑攻擊：不追獵物，改在水源下手">
+草原上的獵人不必追著羚羊跑，只要在羚羊每天一定會去喝水的**水坑**附近埋伏就好。
+
+網路上的「水坑」就是大家平常會去、也很信任的網站：地方新聞、診所官網、水電行網站。攻擊者入侵這些網站後，不用寄任何釣魚信，訪客自己就會走進來。
+</Analogy>
+
+## 1.1　網站是怎麼運作的？
+
+你在瀏覽器輸入網址時，其實是在跟遠方一台叫做「伺服器」的電腦說：「請把這一頁給我。」伺服器回傳的不只是文字和圖片，還有一種叫 <Term d="一種網頁程式語言。網頁上會動的東西（選單、彈出視窗、按鈕效果）大多是它做的。它在「你的」瀏覽器裡執行。">JavaScript</Term> 的小程式。
+
+重點來了：**JavaScript 是在你的瀏覽器裡執行的**。網站給什麼，你的瀏覽器通常就照著跑。平常這很方便（例如會動的選單），但如果網站被人偷偷改過，你的瀏覽器也會乖乖執行壞人塞進去的程式。
+
+<Figure src="diagrams/ch01-injected.svg" alt="上半部：正常情況下瀏覽器向新聞網站要網頁，網站回傳文章與圖片。下半部：網站被入侵後，回傳的內容多了一段隱藏的小程式，這段程式會自動去攻擊者準備的地方拿下一步指示，再顯示假更新或假驗證畫面。" caption="圖 1-1　正常瀏覽 vs 網站被偷塞程式之後" source="Guardio Labs、Google GTIG、Netskope 對攻擊流程的描述" />
+
+## 1.2　WordPress、外掛和主題
+
+很多網站不是從零寫起，而是用 <Term d="很普及的免費架站軟體，站長可以裝「外掛」增加功能、套「主題」改變外觀。">WordPress</Term> 這類架站軟體。站長可以安裝：
+
+- **外掛（plugin）**：增加功能，例如訂位表單、購物車。
+- **主題（theme）**：決定網站長相，包含每一頁都會載入的頁首（header）、頁尾（footer）檔案。
+
+外掛和主題來自各種開發者，品質參差不齊；只要其中一個有 <Term d="程式裡的缺陷，攻擊者可以利用它做到原本不被允許的事，例如改網站檔案。">漏洞</Term>又沒更新，網站就可能被攻破。
+
+## 1.3　網站通常是怎麼被攻破的？
+
+依據公開報告，ClearFake／EtherHiding 這條攻擊線的網站入口常見有：
+
+1. **有漏洞的外掛或主題**、**過時的 WordPress 核心**（Guardio Labs，2023）。
+2. **被偷走的站長帳號密碼**，例如從地下市場取得（Guardio Labs，2023；Google GTIG，2025）。
+3. 也有很多案例「怎麼被攻破的還不清楚」。例如 Netskope 在 2026 年觀察到超過 5,400 個被植入的小企業網站（診所、水電行、網路商店），多半是 WordPress，有些是 PrestaShop，但報告明說**初始入侵方式目前未知**。
+
+## 1.4　什麼是「注入腳本」？
+
+攻擊者進到網站後，不一定會把網站弄壞，反而會**盡量不被發現**。最常見的做法是在網頁裡偷塞一小段 JavaScript，這就叫 <Term d="攻擊者把自己的程式碼偷偷插進原本正常的網頁或檔案裡。">注入（injection）</Term>。Google GTIG 觀察到攻擊者會把它放在：
+
+- 外掛的資料夾裡；
+- 主題的頁首、頁尾等檔案（例如 `header.php`、`footer.php`）；
+- 甚至直接寫進 WordPress 的資料庫。
+
+Netskope 也提到，有的植入程式被**接在網站原本正常的 JavaScript 檔案後面**，或放在**假的外掛資料夾**裡。因為每一頁都會載入頁首頁尾，**一次注入，整個網站的訪客都會受影響**。
+
+截至 2025 年 6 月，Google GTIG 辨識出約 **14,000 個**含有符合 UNC5142（第 6 章會介紹）注入風格程式碼的網頁。
+
+## 1.5　為什麼「只是看個網頁」也會中招？
+
+這種「訪客只要造訪網站就可能被攻擊」的手法，在資安術語叫 <Term d="Drive-by Compromise：使用者只是正常瀏覽一個（被入侵的）網站，就被導向攻擊。也常被稱為水坑攻擊。">水坑攻擊（Drive-by Compromise）</Term>。
+
+不過要說清楚：在 EtherHiding 這條線上，**光是打開網頁通常還不會直接中毒**。注入的小程式負責的是「拿到下一步指示，然後秀出騙人的畫面」，真正讓電腦中毒的，多半是你**被騙著親手下載或執行**某個東西（第 5 章會詳細說）。這也代表：**只要認得那些騙人的畫面，就能在最後一步擋下來。**
+
+<Aside type="tip" title="給站長的小提醒">
+站長登入後看到的畫面，不一定和一般訪客看到的一樣。SoL 的講義建議：定期用**沒登入、乾淨的瀏覽器**看看自己的網站前台，並打開開發者工具看看有沒有奇怪的對外連線（第 8 章有完整清單）。
+</Aside>
+
+<TermCards items={[
+  { t: '伺服器', d: '放網站內容、回應訪客請求的遠端電腦。' },
+  { t: 'JavaScript', d: '網頁程式語言，在訪客的瀏覽器裡執行。' },
+  { t: 'WordPress', d: '普及的架站軟體，可裝外掛與主題。' },
+  { t: '外掛／主題', d: '給 WordPress 加功能／改外觀的套件，太舊就可能有漏洞。' },
+  { t: '漏洞', d: '程式缺陷，可被攻擊者利用。' },
+  { t: '注入', d: '把惡意程式碼偷偷插進正常網頁或檔案。' },
+  { t: '水坑攻擊', d: '入侵大家常去的網站，等訪客自己上門。' },
+]} />
+
+<Takeaways items={[
+  '網站常因為外掛過時或帳密外流被攻破，但很多案例的入侵方式其實不明。',
+  '攻擊者會在頁首、頁尾或外掛偷塞 JavaScript，一次影響所有訪客。',
+  '在 EtherHiding 這條線上，真正中毒多半要你親手做某件事，所以認得誘餌很重要。',
+]} />
+
+<Quiz questions={[
+  { q: '「水坑攻擊」的意思最接近哪一個？', options: ['寄大量釣魚信給受害者', '入侵大家常去的網站，等訪客自己上門', '把電腦泡進水裡', '駭進受害者家裡的 Wi-Fi'], answer: 1, explain: '就像獵人在水源埋伏，攻擊者在大家信任、常去的網站動手腳。' },
+  { q: '網頁裡的 JavaScript 在哪裡執行？', options: ['網站的伺服器', '訪客自己的瀏覽器', '區塊鏈上', 'Google 的機房'], answer: 1, explain: 'JavaScript 會被下載到訪客的瀏覽器裡執行，所以被注入的程式也會在你的瀏覽器裡跑。' },
+  { q: '下列哪些是公開報告提到的網站被攻破常見原因？', options: ['外掛或主題有漏洞', 'WordPress 版本太舊', '站長帳密外流', '網站顏色太鮮豔'], answer: [0, 1, 2], explain: 'Guardio Labs 與 Google GTIG 都提到這三類；顏色當然無關。' },
+  { q: '攻擊者為什麼喜歡把程式塞在頁首、頁尾檔案？', options: ['因為那裡比較漂亮', '因為每一頁都會載入，一次就能影響全站訪客', '因為那裡不會被搜尋引擎看到', '因為那裡可以免費寫入區塊鏈'], answer: 1, explain: '頁首、頁尾是全站共用的，一次注入就涵蓋所有頁面。' },
+  { q: '站長登入後台看網站都正常，就代表網站一定沒被入侵？', options: ['對', '不一定，登入後看到的畫面不一定和訪客一樣'], answer: 1, explain: '建議用沒登入、乾淨的瀏覽器定期檢查前台頁面。' },
+]} />
+
+<Sources items={[
+  { title: 'Guardio Labs：“EtherHiding”（2023-10-13）', url: 'https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts', note: '入侵途徑：有漏洞的外掛／主題、過時核心、外流帳密' },
+  { title: 'Google GTIG／Mandiant：New Group on the Block: UNC5142 Leverages EtherHiding to Distribute Malware（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/unc5142-etherhiding-distribute-malware', note: '約 14,000 個網頁、注入位置' },
+  { title: 'Netskope Threat Labs（2026-08-31）', url: 'https://threatlabs.netskope.com/blog/2026/09/malware-on-the-blockchain-an-ongoing-campaigns-new-webrtc-twist', note: '5,400+ 小企業網站、初始入侵方式未知、注入位置' },
+  { title: 'MITRE ATT&CK T1189 Drive-by Compromise', url: 'https://attack.mitre.org/techniques/T1189/' },
+  { title: 'WordPress 官方：Hardening WordPress', url: 'https://developer.wordpress.org/advanced-administration/security/hardening/' },
+  { title: 'SoL 課程講義（未公開）：第 02 章 §1.1、第 04 章 §5.2' },
+]} />

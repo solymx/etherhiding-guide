@@ -1,0 +1,111 @@
+---
+title: 第 5 章　最後一哩路：騙你動手的三種誘餌
+description: 假瀏覽器更新、ClickFix 假驗證、假面試假作業：EtherHiding 怎麼接上「讓你親手執行」的最後一步，以及怎麼認出來。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  'EtherHiding 只負責「藏好下一步」，真正中毒多半要<strong>你親手做某件事</strong>。',
+  '三種常見誘餌：<strong>假瀏覽器更新</strong>、<strong>ClickFix 假驗證</strong>（叫你按 Win+R 貼指令）、<strong>假面試作業</strong>（針對開發者）。',
+  '記住：<strong>正常的人機驗證絕對不會要你打開「執行」視窗貼上指令。</strong>',
+]} />
+
+<Analogy title="冒牌快遞員與「修好咒語」">
+**假更新**像冒牌快遞員：「你的包裹要先簽收這張單才能領喔。」你以為是例行公事，其實簽下去就上當。
+
+**ClickFix** 更狡猾：陌生人說「你家的鎖卡住了，照我說的念這串咒語就好」，而且咒語已經**偷偷幫你寫好放在你手上**，你只要照念。念完才發現，那是把大門鑰匙交出去的咒語。
+</Analogy>
+
+## 5.1　誘餌一：假瀏覽器更新（2023～2024 年中為主）
+
+ClearFake 早期的做法是：被入侵網站整頁被一個看起來很像 Chrome 或 Edge 官方的畫面蓋住，說「你的瀏覽器需要更新才能繼續瀏覽」，然後提供一個下載按鈕。
+
+公開報告觀察到的特徵：
+
+- 下載的檔名看起來像 `ChromeSetup.exe`，但其實混用了長得很像的其他語言字母（例如西里爾字母的 о、е），也就是 <Term d="長得幾乎一樣、但其實是不同字元的字母，例如拉丁字母 o 和西里爾字母 о。常用來偽裝檔名或網址。">同形字（homoglyph）</Term>（Guardio，2023）。
+- 下載後執行的是 <Term d="專門偷密碼、瀏覽器 Cookie、加密貨幣錢包等資料的惡意程式，英文叫 infostealer。">資訊竊取程式</Term>，例如 RedLine、Amadey、Lumma（SoL 講義整理自 Guardio、McEoin）。
+
+**怎麼識破？** 瀏覽器的更新會由瀏覽器自己處理（或由公司統一派送），**絕對不會**是你正在看的新聞網站突然叫你下載安裝檔。講義引用 KrebsOnSecurity 一再強調的原則：**不是你主動去找的安裝檔，就不要裝。**
+
+## 5.2　誘餌二：ClickFix 假驗證（2024 年起大量出現）
+
+<Term d="一種社交工程手法：用假的人機驗證或假錯誤訊息，誘騙使用者自己把惡意指令貼到「執行」視窗、終端機或 PowerShell 並執行。">ClickFix</Term> 是近年最常見的誘餌。Microsoft 在 2025 年 8 月的分析指出：從 2024 年初起他們就協助許多客戶處理這類攻擊，每天鎖定全球數千台企業與個人裝置；它利用的是人們「想順手解決小問題」或「想通過人機驗證」的心理。
+
+<Figure src="illustrations/ch05-clickfix.svg" alt="三個步驟：第一步網頁顯示假的我不是機器人驗證，背後已偷偷把指令放進剪貼簿；第二步叫你按 Windows 鍵加 R 打開執行視窗；第三步叫你按 Ctrl 加 V 貼上再按 Enter，等於親手執行攻擊者的指令。" caption="圖 5-1　ClickFix 假驗證的三個步驟" source="Microsoft（2025-08-21）、Google GTIG、Trend Micro（2026-05-26）" />
+
+典型流程（綜合 Microsoft、Google GTIG、Trend Micro、Netskope）：
+
+<Steps>
+1. 網頁跳出假的「我不是機器人」、假的 Cloudflare 驗證或假錯誤訊息，背景可能被模糊化。
+2. 你點下去的同時，網頁已經**把一段指令偷偷放進你的** <Term d="你按「複製」後暫存內容的地方，按「貼上」就會把它貼出來。網頁有時可以自動寫入剪貼簿。">剪貼簿</Term>。
+3. 畫面指示：按 <kbd>Win</kbd>＋<kbd>R</kbd> 打開「執行」視窗 → 按 <kbd>Ctrl</kbd>＋<kbd>V</kbd> 貼上 → 按 <kbd>Enter</kbd>。
+4. 你其實是親手執行了一段會下載惡意程式的 <Term d="Windows 內建的強大指令工具，系統管理員常用；攻擊者也常利用它下載、執行惡意程式。">PowerShell</Term> 指令。Mac 使用者則可能被要求打開「終端機」貼上指令。
+</Steps>
+
+在 EtherHiding 這條線上，這段誘餌內容往往就是從**區塊鏈合約**裡讀出來的：Google GTIG 描述 UNC5142 的 CLEARSHORT 落地頁就是用 ClickFix；Trend Micro 與 Netskope 在 2026 年也看到 BSC 測試網合約回傳 ClickFix 畫面。
+
+Microsoft 提到，ClickFix 最常見的最終惡意程式是資訊竊取程式 Lumma Stealer，也有遠端控制木馬等；2025 年 6 月還有針對 macOS 的 ClickFix 活動散布 AMOS 竊密程式。
+
+**怎麼識破？** 一句話：**任何網頁要你「按 Win+R、貼上、Enter」或「打開終端機貼指令」，一律關掉。** 沒有任何正規的 CAPTCHA 或 Cloudflare 驗證會這樣做。
+
+## 5.3　誘餌三：假面試、假作業（針對開發者）
+
+這條線的主角是北韓相關的行為者。Google GTIG 描述 UNC5342 的「假面試」流程：
+
+1. **假招募**：在 LinkedIn 等平台建立假的招募人員帳號，冒充知名科技或加密貨幣公司，甚至做出假公司網站，例如「BlockNovas LLC」「Angeloper Agency」「SoftGlideLLC」。
+2. **轉移平台**：把對話帶到 Telegram 或 Discord。
+3. **技術測驗**：要求應徵者從 GitHub 下載專案來「做題」或「幫忙看看」，專案裡藏著惡意程式；有時則在視訊面試時跳出假錯誤訊息（也是 ClickFix），要你下載「修復程式」。
+4. **讀區塊鏈**：惡意程式（GTIG 稱為 JADESNOW）再去區塊鏈上取得下一階段，最後安裝能偷瀏覽器密碼、Cookie、MetaMask／Phantom 錢包、甚至 1Password 等密碼管理器資料的後門。
+
+這個活動被 Palo Alto Networks Unit 42 稱為 **Contagious Interview**，Unit 42 在 2023 年 11 月首次公開。
+
+**怎麼識破？** 不要用公司電腦跑私人面試作業；對剛建立的 GitHub 帳號、幾乎沒有歷史的套件、以及「先下載這個才能進視訊」保持懷疑。
+
+<Aside type="caution" title="三種誘餌的共同點">
+它們都需要**你親手做一個動作**：下載安裝檔、貼上指令、執行專案。這是好消息——**只要在這一步停下來，前面藏得再好的區塊鏈死信箱也沒用。**
+</Aside>
+
+<TermCards items={[
+  { t: '同形字', d: '長得像但其實不同的字元，用來偽裝檔名或網址。' },
+  { t: '資訊竊取程式', d: '偷密碼、Cookie、錢包的惡意程式（infostealer）。' },
+  { t: 'ClickFix', d: '假驗證或假錯誤，騙你自己貼上並執行惡意指令。' },
+  { t: '剪貼簿', d: '複製貼上的暫存區，網頁有時能偷偷寫入。' },
+  { t: 'PowerShell', d: 'Windows 內建指令工具，常被 ClickFix 利用。' },
+  { t: 'Contagious Interview', d: 'Unit 42 對北韓相關「假面試」活動的命名。' },
+]} />
+
+<Takeaways items={[
+  '假更新：更新只會來自瀏覽器自己，不會來自你正在看的網站。',
+  'ClickFix：任何要你按 Win+R 貼指令的網頁一律關掉。',
+  '假面試：別在公司電腦跑來路不明的面試作業。',
+]} />
+
+<Quiz questions={[
+  { q: '你在看新聞時，網頁跳出「Chrome 需要更新，請點此下載 ChromeSetup.exe」，最好的做法是？', options: ['立刻下載安裝', '關掉這個網頁；若真的要更新，從瀏覽器自己的設定裡更新', '把檔案轉寄給同事', '先下載但不要開'], answer: 1, explain: '瀏覽器更新不會來自你正在瀏覽的網站。' },
+  { q: '一個「我不是機器人」驗證要你按 Win+R、Ctrl+V、Enter，這是？', options: ['新版 Google 驗證', 'ClickFix 攻擊，應立刻關掉', 'Windows 更新', '網站在測試你的鍵盤'], answer: 1, explain: '正規驗證絕不會要你打開「執行」視窗貼指令。' },
+  { q: 'ClickFix 為什麼常能躲過防毒軟體？', options: ['因為它用的是區塊鏈', '因為是使用者自己親手執行指令，看起來像正常操作', '因為它只在晚上出現', '因為它沒有網路連線'], answer: 1, explain: 'Microsoft 指出，因為需要人親手啟動，這類攻擊可能繞過傳統的自動化防護。' },
+  { q: '下列哪些是「假面試」攻擊的特徵？', options: ['冒充知名公司的招募人員', '把對話帶到 Telegram 或 Discord', '要求從 GitHub 下載專案做測驗', '寄紙本合約到你家'], answer: [0, 1, 2], explain: 'Google GTIG 描述了前三項；紙本合約與此無關。' },
+  { q: '三種誘餌的共同弱點是什麼？', options: ['都需要使用者親手做一個動作', '都只攻擊 Mac', '都不需要網路', '都會被 BscScan 刪除'], answer: 0, explain: '只要在「親手執行」那一步停下來，攻擊就斷了。' },
+  { q: '假更新檔名用「同形字」偽裝，意思是？', options: ['檔名用很大的字', '用外觀幾乎一樣的其他語言字母假冒正常檔名', '檔名全是數字', '檔名用表情符號'], answer: 1, explain: '例如用西里爾字母 о 取代拉丁字母 o。' },
+]} />
+
+<Sources items={[
+  { title: 'Microsoft Threat Intelligence：Think before you Click(Fix)（2025-08-21）', url: 'https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/' },
+  { title: 'Google GTIG：UNC5142（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/unc5142-etherhiding-distribute-malware', note: 'CLEARSHORT 落地頁使用 ClickFix' },
+  { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding', note: '假面試流程、假公司名稱、竊取目標' },
+  { title: 'Unit 42：Hacking Employers and Seeking Employment（2023-11）', url: 'https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/' },
+  { title: 'Trend Micro（2026-05-26）', url: 'https://www.trendmicro.com/en/research/26/e/smart-contracts-for-command-and-control.html', note: 'BSC 測試網＋ClickFix' },
+  { title: 'Netskope Threat Labs（2026-08-31）', url: 'https://threatlabs.netskope.com/blog/2026/09/malware-on-the-blockchain-an-ongoing-campaigns-new-webrtc-twist' },
+  { title: 'Guardio Labs：“EtherHiding”（2023-10-13）', url: 'https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts', note: '假更新、Unicode 檔名' },
+  { title: 'KrebsOnSecurity：The Fake Browser Update Scam Gets a Makeover（2023-10）', url: 'https://krebsonsecurity.com/2023/10/the-fake-browser-update-scam-gets-a-makeover/' },
+  { title: 'SoL 課程講義（未公開）：第 02 章 §1.1、§5；第 04 章 §5.3' },
+]} />

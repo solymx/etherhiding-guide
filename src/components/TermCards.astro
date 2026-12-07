@@ -1,0 +1,11 @@
+---
+/** 名詞小卡 */
+interface Props { items: { t: string; d: string }[] }
+const { items } = Astro.props;
+---
+<section class="eg-cards" aria-label="名詞小卡">
+  <p class="eg-box__title">🗂️ 名詞小卡</p>
+  <dl class="eg-cards__grid">
+    {items.map((i) => (<div class="eg-card"><dt>{i.t}</dt><dd>{i.d}</dd></div>))}
+  </dl>
+</section>

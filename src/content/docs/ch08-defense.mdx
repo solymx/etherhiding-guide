@@ -1,0 +1,128 @@
+---
+title: 第 8 章　怎麼防？
+description: 一般使用者、網站管理者、企業 SOC、開發者與求職者的防禦清單。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '防守的關鍵不是「把區塊鏈關掉」，而是<strong>管好通往區塊鏈的門</strong>，並在<strong>騙你動手</strong>那一步攔下來。',
+  '<strong>一般人</strong>：不裝網頁叫你裝的更新、不貼網頁叫你貼的指令。',
+  '<strong>站長</strong>顧好網站；<strong>企業</strong>過濾不必要的區塊鏈連線並監控行為；<strong>開發者</strong>小心套件與面試作業。',
+]} />
+
+<Analogy title="不拆公佈欄，管好通往公佈欄的門">
+公佈欄（區塊鏈）拆不掉，但大樓（公司網路）可以決定：哪些人需要出門去看公佈欄？不需要的人，門就不開。同時在每個樓層裝監視器，看到有人拿著陌生紙條要去開保險箱（執行指令），就攔下來。
+</Analogy>
+
+<Figure src="diagrams/ch08-layers.svg" alt="四層防禦：網站層由站長更新外掛、2FA、檔案完整性檢查、CSP；網路層在不需要時過濾公開 RPC 與測試網；電腦層盯住剪貼簿到執行視窗到 PowerShell 的可疑連續動作；人要認得誘餌、不裝來路不明的更新、不貼陌生指令。任何一層擋下，攻擊鏈就斷了。" caption="圖 8-1　四層防禦" source="SoL 講義第 04 章；Google GTIG、Microsoft、Trend Micro、Netskope、Unit 42、Talos 的建議" />
+
+## 8.1　一般使用者：五件事
+
+1. **更新只從瀏覽器自己來**：Chrome、Edge 會自己更新（或由公司派送）。網頁跳出「請下載更新」一律關掉。
+2. **不貼陌生指令**：任何網頁要你按 <kbd>Win</kbd>＋<kbd>R</kbd>、打開 PowerShell 或「終端機」貼上指令，一律關掉。Microsoft 也建議企業在不需要時**停用「執行」視窗**。
+3. **不是你主動找的安裝檔，就不要裝**（KrebsOnSecurity 的原則，講義引用）。
+4. **保持瀏覽器與系統更新**，開啟瀏覽器內建的安全瀏覽保護（Google GTIG 對企業建議把 Chrome 的 Safe Browsing 開到加強模式）。
+5. **密碼管理器＋兩步驟驗證**：就算密碼被偷，也多一道關卡。
+
+<Aside type="danger" title="如果你已經照做了怎麼辦？">
+以下是一般的應變原則（不是某份報告的專屬建議）：
+1. 先把那台電腦**斷網**。
+2. 用**另一台乾淨的裝置**修改重要帳號密碼（Email、銀行、社群、加密貨幣錢包），並登出所有其他裝置的登入狀態。
+3. 如果是公司電腦，**立刻通報資訊或資安單位**，不要自己默默處理。
+4. 資訊竊取程式常偷瀏覽器存的密碼與 Cookie，所以「只改一個密碼」不夠。
+</Aside>
+
+## 8.2　網站管理者（尤其 WordPress）
+
+站長是 ClearFake／UNC5142 這條攻擊線的「第一公里」：
+
+- **更新**：WordPress 核心、主題、外掛保持最新；移除不用的外掛。
+- **帳號**：管理員帳號用唯一的強密碼＋<Term d="兩步驟驗證：登入時除了密碼，還要手機驗證碼或實體金鑰。">2FA</Term>；假設帳密可能已經在地下市場流通。
+- **檔案完整性**：留意主題、外掛資料夾、`header.php`／`footer.php`、資料庫中突然多出的 script。Netskope 提醒：植入程式可能**接在正常的 JavaScript 檔案後面**，或放在**假的外掛資料夾**。
+- **內容安全政策**：設定 <Term d="Content Security Policy：網站告訴瀏覽器「只准從哪些地方載入程式、連線到哪些地方」的安全設定。">CSP</Term>，限制可以載入程式的來源與可以連線的對象。講義提醒 CSP 不是萬能（例如 Netskope 看到的 WebRTC 變體會借用頁面上合法程式的 nonce），但能提高攻擊成本。
+- **前台自檢**：定期用**沒登入、乾淨的瀏覽器**看自己的網站，打開開發者工具的「網路」分頁，看有沒有對區塊鏈 RPC（例如網址裡有 `bsc`、`testnet`、`polygon`）的連線。
+- **清乾淨**：發現注入後，除了刪掉那段程式，還要找後門、**換掉所有帳密**，並假設攻擊者可能再回來。
+
+## 8.3　企業與 SOC
+
+### 不需要區塊鏈的地方，就別讓它連
+
+- Unit 42 的第一個建議就是：**先評估公司業務是否需要 Web3 或區塊鏈連線**；如果完全不需要，這是很容易拿下的一分。
+- Talos 建議：若業務不需要，監控或封鎖對 Infura、QuickNode 等公開節點服務與各鏈原生端點的連線。
+- Netskope 提醒：要封鎖**整個 BSC 測試網 RPC 池**，不要只封當下看到的那一個。
+- Google GTIG 建議可用 Chrome Enterprise 的網址封鎖清單（包括被情報識別的區塊鏈節點網址）。
+- 財務、Web3 開發等確實需要的單位，用**允許清單**管理例外。
+
+### 看「誰、用什麼程式、連去哪」
+
+- 高訊號的不是「有人連了區塊鏈」，而是：**一般員工的瀏覽器**逛完和加密貨幣無關的網站後，立刻對 RPC 發出查詢；或 `node`、`powershell`、`python` 從暫存資料夾啟動後連 RPC（講義第 04 章）。
+- Talos 建議建立正常基準，標記**自動化、高頻率**的 `eth_call`、`getTransaction`、`getSignaturesForAddress` 等查詢。
+- 惡意程式常**同時問很多家 RPC**（EtherRAT 9 個、GuidePoint 案例 9 個 Polygon RPC），封鎖單一家不夠，要能關聯「短時間內對多家 RPC 發出相似查詢」。
+
+### 盯住 ClickFix 的動作鏈
+
+- 瀏覽器寫入剪貼簿後，短時間內出現「執行」視窗、`powershell.exe`、`mshta.exe` 或 Mac 終端機（講義第 04 章）。
+- Trend Micro 建議透過企業瀏覽器政策**限制網頁寫入剪貼簿**，可在 ClickFix 這一步就打斷。
+- Microsoft 建議在不需要時停用「執行」視窗，並加強使用者教育。
+
+### 情報與通報
+
+- 合約位址往往比網域耐用，可當作持續監控的情報（講義第 04 章）。防守方也能在區塊瀏覽器上觀察已知合約**又被更新了什麼**（第 9 章）。
+- Google GTIG 指出，負責任的 API 業者接到通報後可以很快切斷惡意查詢；把「向 RPC／API 業者檢舉濫用」寫進事件處理流程。
+
+更完整的狩獵問題與技術對照，請見[進階附錄 B：SOC 狩獵清單](../appendix/hunting/)。
+
+## 8.4　開發者與求職者
+
+- **不要在公司電腦跑私人面試作業**；面試題目要你下載專案時，先在隔離環境看清楚。
+- 對**剛建立的 GitHub 帳號／組織**、幾乎沒有歷史的套件、「先裝這個才能進視訊」保持懷疑（Google GTIG、講義引用 Unit 42 建議）。
+- **CI/CD 與建置主機**也是監控範圍：Unit 42 建議在 CI/CD 與版本控制系統自動化政策，標記未經授權修改的設定檔、套件清單中被藏進去的腳本，以及未經驗證的安裝前後腳本（lifecycle hooks）。
+- 留意安裝套件時自動執行的腳本：ChainDrop 就是利用**安裝前腳本**（Unit 42）。
+
+<TermCards items={[
+  { t: '允許清單', d: '只放行明確需要的對象，其餘預設擋下。' },
+  { t: '2FA', d: '兩步驟驗證：密碼之外再加一道。' },
+  { t: 'CSP', d: '網站限制可載入程式與連線對象的安全設定。' },
+  { t: 'SOC', d: '資安監控中心，負責看告警、做調查。' },
+  { t: 'CI/CD', d: '自動建置與部署程式的流程與主機。' },
+]} />
+
+<Takeaways items={[
+  '一般人：不裝網頁叫你裝的更新、不貼網頁叫你貼的指令。',
+  '站長顧好外掛、帳號與檔案完整性；企業過濾不必要的 RPC 並盯住 ClickFix 動作鏈。',
+  '開發者別在公司電腦跑面試作業，並把 CI/CD 納入監控。',
+]} />
+
+<Quiz title="情境題" questions={[
+  { q: '情境一：同事說「剛剛網站要我驗證，我照著按 Win+R 貼上了」，你第一個建議是？', options: ['沒事，繼續工作', '立刻斷網並通報資安單位', '重新開機就好', '再做一次驗證確認'], answer: 1, explain: '先止血、再通報；資訊竊取程式可能已偷走密碼。' },
+  { q: '情境二：公司是傳統製造業，完全沒有區塊鏈業務。最划算的網路層控制是？', options: ['封鎖所有網站', '過濾員工電腦對公開 RPC 與測試網的連線', '要求員工不用瀏覽器', '買很多加密貨幣'], answer: 1, explain: 'Unit 42、Talos、McEoin（講義引用）都指出不需要就別讓它連。' },
+  { q: '情境三：你是站長，想確認網站有沒有被注入，下列哪個做法最好？', options: ['只看後台儀表板', '用沒登入的乾淨瀏覽器看前台，並檢查網路連線', '把網站改成黑色主題', '等訪客抱怨'], answer: 1, explain: '登入後看到的畫面不一定和訪客一樣。' },
+  { q: '情境四：Netskope 建議封鎖 BSC 測試網 RPC 時要注意什麼？', options: ['只封最常見的那一個', '封鎖整個測試網 RPC 池，而不是只封一個端點', '不用封', '封鎖主網就好'], answer: 1, explain: '攻擊者可以輕易換到其他端點。' },
+  { q: '情境五：SOC 看到一台財務電腦的錢包擴充套件每天連 RPC，該怎麼處理？', options: ['直接當成惡意', '確認業務需要後放進允許清單或分開調校', '把財務部斷網', '忽略所有 RPC 告警'], answer: 1, explain: '合法 Web3 使用會產生大量 RPC 連線，要用允許清單管理。' },
+  { q: '情境六：下列哪個行為組合最可疑？', options: ['工程師用 Chrome 開 GitHub', '一般員工逛新聞網站後，瀏覽器立刻對 BSC 測試網發查詢，接著出現 powershell.exe', '財務人員開會計軟體', '員工更新 Windows'], answer: 1, explain: '水坑 + 測試網 RPC + PowerShell 是典型的 EtherHiding + ClickFix 鏈。' },
+  { q: '情境七：Trend Micro 建議在瀏覽器層做什麼來打斷 ClickFix？', options: ['關閉分頁功能', '用企業瀏覽器政策限制網頁寫入剪貼簿', '禁止看影片', '改用舊版瀏覽器'], answer: 1, explain: 'ClickFix 依賴網頁偷偷寫入剪貼簿。' },
+  { q: '情境八：面試官要你在視訊前先下載一個「修復工具」，你應該？', options: ['馬上下載', '提高警覺，這是假面試常見手法；不要在公司電腦執行', '轉給同事幫你裝', '關掉防毒再裝'], answer: 1, explain: 'Google GTIG 描述的假面試流程就包含這種假錯誤訊息。' },
+]} />
+
+<Sources items={[
+  { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding', note: 'Chrome Enterprise 網址封鎖、Safe Browsing、中心化中介' },
+  { title: 'Microsoft：Think before you Click(Fix)（2025-08-21）', url: 'https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/', note: '使用者教育、停用執行視窗' },
+  { title: 'Trend Micro（2026-05-26）', url: 'https://www.trendmicro.com/en/research/26/e/smart-contracts-for-command-and-control.html', note: '限制剪貼簿寫入、代理日誌中的 eth_call' },
+  { title: 'Netskope Threat Labs（2026-08-31）', url: 'https://threatlabs.netskope.com/blog/2026/09/malware-on-the-blockchain-an-ongoing-campaigns-new-webrtc-twist', note: '封鎖整個測試網 RPC 池、CMS 完整性檢查' },
+  { title: 'Unit 42（2026-10-07）', url: 'https://unit42.paloaltonetworks.com/web3-cloud-supply-chain-attacks/', note: '評估是否需要 Web3、程序層檢查、CI/CD 政策' },
+  { title: 'Cisco Talos（2026-11-18）', url: 'https://blog.talosintelligence.com/the-challenge-of-defending-against-bulletproof-dead-drops-on-public-blockchains/', note: '封鎖公開節點服務、建立基準' },
+  { title: 'WordPress 官方：Hardening WordPress', url: 'https://developer.wordpress.org/advanced-administration/security/hardening/' },
+  { title: 'MDN：Content Security Policy (CSP)', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP' },
+  { title: 'Sysdig：EtherRAT（2025-12-08）', url: 'https://www.sysdig.com/blog/etherrat-dprk-uses-novel-ethereum-implant-in-react2shell-attacks' },
+  { title: 'GuidePoint Security：EtherHiding Exposed', url: 'https://www.guidepointsecurity.com/blog/etherhiding-exposed-deep-dive/' },
+  { title: 'SoL 課程講義（未公開）：第 04 章全章、第 05 章 §7' },
+]} />

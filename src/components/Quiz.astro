@@ -1,0 +1,70 @@
+---
+/**
+ * 互動小測驗（純前端，不蒐集任何資料）。
+ * questions: [{ q: '題目', options: ['A','B'], answer: 0 或 [0,2], explain: '解說' }]
+ */
+interface Q { q: string; options: string[]; answer: number | number[]; explain: string }
+interface Props { questions: Q[]; title?: string }
+const { questions, title = '小測驗' } = Astro.props;
+const qid = 'quiz-' + Math.random().toString(36).slice(2, 9);
+---
+<section class="eg-quiz" data-quiz aria-label={title}>
+  <p class="eg-box__title">📝 {title}（共 {questions.length} 題）</p>
+  <ol class="eg-quiz__list">
+    {questions.map((item, qi) => {
+      const multi = Array.isArray(item.answer);
+      const ans = (multi ? item.answer : [item.answer]) as number[];
+      return (
+        <li class="eg-quiz__item" data-answer={ans.join(',')}>
+          <fieldset>
+            <legend>{item.q}{multi && <span class="eg-quiz__hint">（複選）</span>}</legend>
+            {item.options.map((opt, oi) => (
+              <label class="eg-quiz__opt">
+                <input type={multi ? 'checkbox' : 'radio'} name={`${qid}-${qi}`} value={oi} />
+                <span>{opt}</span>
+              </label>
+            ))}
+          </fieldset>
+          <button type="button" class="eg-quiz__check">對答案</button>
+          <div class="eg-quiz__result" aria-live="polite" hidden>
+            <p class="eg-quiz__verdict"></p>
+            <p class="eg-quiz__explain" set:html={item.explain} />
+          </div>
+        </li>
+      );
+    })}
+  </ol>
+  <p class="eg-quiz__score" aria-live="polite"></p>
+</section>
+
+<script>
+  function setup(root: Element) {
+    const items = Array.from(root.querySelectorAll<HTMLElement>('.eg-quiz__item'));
+    const score = root.querySelector<HTMLElement>('.eg-quiz__score');
+    const done = new Map<number, boolean>();
+    items.forEach((li, idx) => {
+      const btn = li.querySelector<HTMLButtonElement>('.eg-quiz__check');
+      btn?.addEventListener('click', () => {
+        const answer = (li.dataset.answer || '').split(',').map(Number).sort();
+        const picked = Array.from(li.querySelectorAll<HTMLInputElement>('input:checked')).map((i) => Number(i.value)).sort();
+        const res = li.querySelector<HTMLElement>('.eg-quiz__result');
+        const verdict = li.querySelector<HTMLElement>('.eg-quiz__verdict');
+        if (!res || !verdict) return;
+        if (picked.length === 0) { res.hidden = false; verdict.textContent = '請先選一個答案喔！'; verdict.dataset.state = 'empty'; return; }
+        const ok = picked.length === answer.length && picked.every((v, i) => v === answer[i]);
+        res.hidden = false;
+        verdict.textContent = ok ? '⭕ 答對了！' : '❌ 再想想看～正確答案已標示出來。';
+        verdict.dataset.state = ok ? 'ok' : 'ng';
+        li.querySelectorAll<HTMLLabelElement>('.eg-quiz__opt').forEach((lab, oi) => {
+          lab.classList.toggle('is-correct', answer.includes(oi));
+        });
+        done.set(idx, ok);
+        if (score) {
+          const right = Array.from(done.values()).filter(Boolean).length;
+          score.textContent = `目前進度：已作答 ${done.size} / ${items.length} 題，答對 ${right} 題。`;
+        }
+      });
+    });
+  }
+  document.querySelectorAll('[data-quiz]').forEach(setup);
+</script>

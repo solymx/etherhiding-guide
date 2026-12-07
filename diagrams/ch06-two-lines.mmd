@@ -1,0 +1,17 @@
+flowchart TB
+  subgraph A["UNC5142（ClearFake / CLEARSHORT）"]
+    direction TB
+    a1["動機：賺錢、廣撒網"] --> a2["入口：被入侵的 WordPress 網站"]
+    a2 --> a3["讀鏈：公開 RPC＋eth_call（BSC）"]
+    a3 --> a4["誘餌：假更新 → ClickFix"]
+    a4 --> a5["結果：各種資訊竊取程式"]
+  end
+  subgraph B["UNC5342（北韓相關，假面試）"]
+    direction TB
+    b1["動機：偷加密貨幣＋間諜"] --> b2["入口：假徵才、假面試作業"]
+    b2 --> b3["讀鏈：區塊瀏覽器 API（BSC＋Ethereum 交易資料）"]
+    b3 --> b4["工具：JADESNOW → INVISIBLEFERRET"]
+    b4 --> b5["結果：竊取錢包與帳密"]
+  end
+  style A fill:#e0f2fe,stroke:#0e7490
+  style B fill:#fef3c7,stroke:#b45309

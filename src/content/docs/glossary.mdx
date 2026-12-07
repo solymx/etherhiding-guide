@@ -1,0 +1,93 @@
+---
+title: 名詞表
+description: 本站出現的專有名詞，一次用白話講清楚。
+---
+
+本站共收錄 **64 個**名詞。
+「首次出現」欄告訴你可以回到哪一章看完整說明。按 Ctrl+F 或用上方搜尋都能快速找到。
+
+## 網站與網路基礎
+
+| 名詞 | 白話解釋 | 首次出現 |
+|---|---|---|
+| **網站入侵（Website Compromise）** | 攻擊者取得網站的控制權，偷偷改掉網頁內容。 | [第 0 章](../ch00-start/) |
+| **WordPress** | 全球最常見的架站系統，外掛多、更新不及時就容易被入侵。 | [第 0 章](../ch00-start/) |
+| **外掛（Plugin）** | 替 WordPress 加功能的擴充程式，也是常見的入侵破口。 | [第 1 章](../ch01-website-compromise/) |
+| **JavaScript** | 網頁裡會在你瀏覽器上自動執行的程式語言。 | [第 1 章](../ch01-website-compromise/) |
+| **注入（Injection）** | 把攻擊者的程式碼偷偷塞進正常網頁。 | [第 1 章](../ch01-website-compromise/) |
+| **水坑攻擊（Watering Hole）** | 入侵大家常去的網站，等訪客自己上門。 | [第 1 章](../ch01-website-compromise/) |
+| **路過式下載（Drive-by Compromise）** | 只是瀏覽網頁就被帶進攻擊流程，ATT&CK T1189。 | [第 1 章](../ch01-website-compromise/) |
+| **網域（Domain）** | 網址中的名稱，例如 example.com；可以被註冊、被封鎖、被下架。 | [第 3 章](../ch03-dead-drop/) |
+| **CDN** | 把網站內容分散到各地伺服器加速的服務。 | [第 3 章](../ch03-dead-drop/) |
+| **CSP（內容安全政策）** | 網站告訴瀏覽器「只准從哪些地方載入程式」的規則。 | [第 8 章](../ch08-defense/) |
+
+## 區塊鏈與智慧合約
+
+| 名詞 | 白話解釋 | 首次出現 |
+|---|---|---|
+| **區塊鏈（Blockchain）** | 人人能翻、很難竄改、大家各自保存副本的公開帳本。 | [第 0 章](../ch00-start/) |
+| **以太坊（Ethereum）** | 最知名、可執行智慧合約的區塊鏈。 | [第 0 章](../ch00-start/) |
+| **BSC（BNB Smart Chain）** | 幣安推出、相容以太坊的區塊鏈，手續費較低。 | [第 2 章](../ch02-blockchain-basics/) |
+| **Polygon** | 另一條相容以太坊的區塊鏈，也被拿來藏惡意設定。 | [第 2 章](../ch02-blockchain-basics/) |
+| **Solana** | 高速區塊鏈；Talos 記錄有攻擊者用它的 memo 欄位藏資料。 | [第 3 章](../ch03-dead-drop/) |
+| **TRON** | 另一條公鏈；Talos 也提到被用來當死信箱。 | [第 6 章](../ch06-cases/) |
+| **測試網（Testnet）** | 給開發者練習的平行鏈，幣沒價值、可免費領，但一樣刪不掉。 | [第 2 章](../ch02-blockchain-basics/) |
+| **主網（Mainnet）** | 正式運作、幣有價值的區塊鏈。 | [第 2 章](../ch02-blockchain-basics/) |
+| **智慧合約（Smart Contract）** | 部署在區塊鏈上的程式，像一台寫死規則的自動販賣機。 | [第 0 章](../ch00-start/) |
+| **不可變（Immutable）** | 合約程式碼部署後不能改；但裡面的資料可依規則更新。 | [第 2 章](../ch02-blockchain-basics/) |
+| **狀態／儲存（State／Storage）** | 合約裡存放的資料，例如一個網址或一段文字。 | [第 2 章](../ch02-blockchain-basics/) |
+| **錢包與地址（Wallet／Address）** | 在區塊鏈上代表一個帳戶的長串號碼，用來付款與發交易。 | [第 2 章](../ch02-blockchain-basics/) |
+| **交易（Transaction）** | 對區塊鏈的「寫入」，要付手續費、永久留紀錄。 | [第 2 章](../ch02-blockchain-basics/) |
+| **手續費（Gas）** | 寫入區塊鏈要付的費用。 | [第 2 章](../ch02-blockchain-basics/) |
+| **節點（Node）** | 保存區塊鏈副本並幫忙驗證的電腦。 | [第 2 章](../ch02-blockchain-basics/) |
+| **RPC 服務** | 讓程式不用自己架節點就能查詢區塊鏈的服務窗口。 | [第 2 章](../ch02-blockchain-basics/) |
+| **eth_call** | 對合約的唯讀查詢：免費、不產生交易、不留紀錄。 | [第 2 章](../ch02-blockchain-basics/) |
+| **區塊瀏覽器（Block Explorer）** | 像 BscScan、Etherscan 這種讓人查帳本的網站。 | [第 2 章](../ch02-blockchain-basics/) |
+| **calldata（交易附帶資料）** | 交易附帶送給合約或地址的資料，也可被拿來藏東西。 | [第 3 章](../ch03-dead-drop/) |
+| **燃燒地址（Burn Address）** | 沒有人能動用的地址；UNC5342 把資料藏在送往這類地址的交易裡。 | [第 6 章](../ch06-cases/) |
+| **部署錢包（Deployer）** | 建立合約的錢包，常可追出同一批合約。 | [第 6 章](../ch06-cases/) |
+| **函式選擇器（Function Selector）** | 程式呼叫合約功能時用的 4 位元組「功能代碼」，例如 0x6d4ce63c。 | [附錄 C](../appendix/iocs/) |
+
+## 攻擊手法
+
+| 名詞 | 白話解釋 | 首次出現 |
+|---|---|---|
+| **C2（命令與控制）** | 攻擊者遙控受害電腦的「總部」。 | [第 3 章](../ch03-dead-drop/) |
+| **死信箱（Dead Drop Resolver）** | 把下一步指示藏在公開服務上讓惡意程式去讀，ATT&CK T1102.001。 | [第 3 章](../ch03-dead-drop/) |
+| **BDD（區塊鏈死信箱）** | Chainalysis 對「把 C2 指示藏在區塊鏈上」手法的統稱。 | [第 3 章](../ch03-dead-drop/) |
+| **EtherHiding** | 把惡意程式碼或設定藏在智慧合約裡，用 eth_call 讀出來的手法，Guardio Labs 於 2023 年命名。 | [第 0 章](../ch00-start/) |
+| **三層合約（Router–Logic–Storage）** | UNC5142 的架構：入口、邏輯、保險櫃分開，方便改動。 | [第 4 章](../ch04-etherhiding/) |
+| **載入器（Loader）** | 負責去抓下一段惡意程式的小程式。 | [第 4 章](../ch04-etherhiding/) |
+| **Base64** | 一種把資料轉成可列印文字的編碼方式，不是加密。 | [第 4 章](../ch04-etherhiding/) |
+| **AES-GCM** | 一種常見的加密演算法；GTIG 記錄 UNC5142 用它加密鏈上資料。 | [第 4 章](../ch04-etherhiding/) |
+| **社交工程（Social Engineering）** | 利用人的心理（緊張、信任）騙人動手。 | [第 5 章](../ch05-lures/) |
+| **假瀏覽器更新（Fake Update）** | 網頁假裝你的瀏覽器太舊，要你下載「更新」。 | [第 0 章](../ch00-start/) |
+| **ClickFix** | 假驗證畫面要你按 Win+R、Ctrl+V、Enter，自己執行惡意指令。 | [第 5 章](../ch05-lures/) |
+| **假 CAPTCHA** | 偽裝成「我不是機器人」的驗證，是 ClickFix 常見外觀。 | [第 5 章](../ch05-lures/) |
+| **剪貼簿寫入** | 網頁偷偷把惡意指令寫進你的剪貼簿。 | [第 5 章](../ch05-lures/) |
+| **PowerShell** | Windows 內建的命令列工具，常被 ClickFix 濫用。 | [第 5 章](../ch05-lures/) |
+| **mshta** | Windows 執行 HTA 檔的內建程式，也常被濫用。 | [第 8 章](../ch08-defense/) |
+| **假面試（Contagious Interview）** | 假招募者給開發者「作業」，作業裡藏惡意程式。 | [第 0 章](../ch00-start/) |
+| **資訊竊取程式（Infostealer）** | 偷密碼、Cookie、加密貨幣錢包的惡意程式。 | [第 5 章](../ch05-lures/) |
+| **RAT（遠端存取木馬）** | 讓攻擊者遠端控制電腦的惡意程式。 | [第 6 章](../ch06-cases/) |
+| **供應鏈攻擊** | 污染開發者會下載的套件或工具，一次感染一大群人。 | [第 6 章](../ch06-cases/) |
+| **npm 套件** | JavaScript 的套件庫；惡意套件可能在安裝時自動執行腳本。 | [第 6 章](../ch06-cases/) |
+| **WebRTC** | 瀏覽器即時通訊技術；Netskope 記錄有變種用它傳遞內容。 | [第 0 章](../ch00-start/) |
+
+## 人物、組織與防禦
+
+| 名詞 | 白話解釋 | 首次出現 |
+|---|---|---|
+| **ClearFake** | 最早被記錄使用 EtherHiding 的假更新活動。 | [第 1 章](../ch01-website-compromise/) |
+| **UNC5142** | GTIG 對大規模入侵 WordPress、用 EtherHiding 散布惡意程式之行為者的代號。 | [第 1 章](../ch01-website-compromise/) |
+| **UNC5342** | GTIG 對北韓相關、用假面試並採用 EtherHiding 之行為者的代號。 | [第 3 章](../ch03-dead-drop/) |
+| **GTIG** | Google 威脅情報小組（Google Threat Intelligence Group）。 | [第 1 章](../ch01-website-compromise/) |
+| **MITRE ATT&CK** | 業界通用的攻擊手法分類表。 | [第 0 章](../ch00-start/) |
+| **IoC（入侵指標）** | 能用來辨識攻擊的線索，例如惡意網域、合約地址。 | [第 0 章](../ch00-start/) |
+| **Defang（去武裝化）** | 把 IoC 寫成 example[.]com 這種點不開的格式。 | [第 0 章](../ch00-start/) |
+| **SOC（資安監控中心）** | 負責看告警、做調查的團隊。 | [第 0 章](../ch00-start/) |
+| **威脅獵捕（Threat Hunting）** | 主動在紀錄中找出還沒被告警抓到的攻擊。 | [附錄 B](../appendix/hunting/) |
+| **允許清單（Allowlist）** | 只放行事先核准的對象，其他一律擋。 | [第 8 章](../ch08-defense/) |
+| **2FA（雙重驗證）** | 登入時除了密碼還要第二道驗證，例如手機驗證碼。 | [第 8 章](../ch08-defense/) |
+
+> 名詞解釋依據本站各章引用的公開資料與 SoL 課程講義整理；各廠商定義可能略有不同，以原始報告為準。

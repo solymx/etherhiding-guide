@@ -1,0 +1,9 @@
+---
+/** 這章你學到了（三條） */
+interface Props { items: string[] }
+const { items } = Astro.props;
+---
+<section class="eg-box eg-takeaways" aria-label="這章你學到了">
+  <p class="eg-box__title">✅ 這章你學到了</p>
+  <ol>{items.map((i) => <li set:html={i} />)}</ol>
+</section>

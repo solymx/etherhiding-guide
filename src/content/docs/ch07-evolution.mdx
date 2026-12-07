@@ -1,0 +1,109 @@
+---
+title: 第 7 章　手法演進 2023 → 2026
+description: 四個世代的 EtherHiding：每一次升級在對抗什麼，以及對防禦者的意義。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '四年四代：<strong>單一合約</strong> → <strong>三層合約＋加密</strong> → <strong>多鏈＋交易資料＋國家級</strong> → <strong>測試網、非 EVM、甚至不需要合約</strong>。',
+  '每次升級都是在對抗防守方的某個招數：被下架、被標記、被單點封鎖、被收手續費。',
+  '結論：<strong>只封一個合約、一條鏈、一個 RPC 已經不夠</strong>，要看行為。',
+]} />
+
+<Analogy title="小偷和警察的軍備競賽">
+第一代小偷把暗號寫在公佈欄上，字很大、一看就懂。警察開始抄公佈欄，小偷就改用密碼寫、分三張紙條藏；警察盯住那塊公佈欄，小偷就改去好幾個城市的公佈欄輪流寫；最後小偷乾脆不寫字了，改用「寄信的收件人地址」本身當暗號。每一步都是在回應上一輪的抓法。
+</Analogy>
+
+<Figure src="diagrams/ch07-generations.svg" alt="四代演進：第一代 2023 單一合約、幾乎沒加密、假瀏覽器更新；為了對抗被標記與太好認，演進到第二代 2024 三層合約、加密、ClickFix；為了對抗單點追蹤，演進到第三代 2025 多條鏈與交易資料、國家級採用、開發者工具；為了對抗成本與只盯 EVM 的防禦，演進到第四代 2026 測試網、Polygon、Solana，甚至不必部署合約。" caption="圖 7-1　四個世代（教學用的概念分期，舊手法不會在新年份完全消失）" source="SoL 講義第 07 章，整理自 Guardio、GTIG、Unit 42、Talos 等" />
+
+## 7.1　第一代（2023）：誕生
+
+- **長相**：單一 BSC 主網合約，用 `get()` 讀出 Base64 編碼的程式碼；誘餌是假瀏覽器更新。
+- **解決的痛點**：原本放在雲端服務的程式被封鎖，搬到刪不掉的區塊鏈。
+- **弱點**：內容幾乎是明文，合約位址固定，容易被分析和標記。
+
+## 7.2　第二代（2024）：工業化
+
+- **長相**：UNC5142 從 2024 年 11 月起改用 Router–Logic–Storage 三層合約、AES 加密；誘餌改成 ClickFix。同年 10 月，Socket 發現 npm 惡意套件也用以太坊合約藏 C2，手法進入**供應鏈**。
+- **解決的痛點**：Base64 太好認、單一合約太容易被盯；三層架構讓網站上的程式不必改，只換「保險櫃」。
+
+## 7.3　第三代（2025）：擴散與國家級採用
+
+- **長相**：北韓 UNC5342 採用（GTIG 稱首次觀察到國家級行為者）；把 BSC 合約當跳板，真正的後門藏在**以太坊交易資料**；開發者工具（GlassWorm 的 Solana memo、Tsundere）；EtherRAT 同時問 9 個 RPC 做多數決。
+- **解決的痛點**：單一鏈、單一 RPC 容易被封；交易資料不需要合約。
+
+## 7.4　第四代（2026）：橫向擴散與世代升級
+
+- **長相**：
+  - ClearFake 風格活動大量改用 **BSC 測試網**（Trend Micro、Netskope），手續費歸零；
+  - **Polygon** 上的 ClickFix 活動（Cribl、GuidePoint）；
+  - 伊朗相關的 MuddyWater 被多家廠商連結到使用犯罪工具 Tsundere（eSentire、Check Point）；
+  - Unit 42 整理供應鏈 C2 的**三代譜系**（見下表）；
+  - Talos 記錄北韓相關 UAT-12643 用 **Solana memo**。
+
+Unit 42（2026-10-07）的三階段整理：
+
+| 階段 | 名稱 | 白話說明 | 對防守方的影響 |
+| --- | --- | --- | --- |
+| 1 | EtherHiding | 把 C2 存在**合約的資料**裡，用 `eth_call` 讀 | 查詢裡會出現固定的合約位址，可以被封鎖 |
+| 2 | <Term d="Transaction Data Hiding：把加密的 C2 資料放在一般交易附帶的資料欄位，而不是合約裡；可以跨多條鏈備援。">TxDataHiding</Term> | 把 C2 放在**一般交易附帶的資料**裡，可以跨 TRON、Aptos、BSC 等多條鏈 | 某條鏈被盯，就到另一條鏈發新交易 |
+| 3 | <Term d="Unit 42 命名的手法：惡意程式查詢攻擊者錢包最新一筆「零金額、零資料」的交易，直接從收款地址的數字裡算出 C2 的 IP。">NullReceiver</Term> | 交易**沒有金額、沒有資料**，C2 的 IP 直接藏在「收款地址」那串數字裡 | 沒有程式碼或網域字串可以檢查 |
+
+## 7.5　2023 vs 2026 對照
+
+| | 2023 | 2026 |
+| --- | --- | --- |
+| 藏在哪 | 一個合約的資料 | 多個合約、交易資料、甚至收款地址 |
+| 哪些鏈 | BSC 主網 | BSC 主網＋測試網、以太坊、Polygon、Solana、TRON… |
+| 加密 | 幾乎沒有（Base64） | AES、XOR、多層混淆 |
+| 誘餌 | 假瀏覽器更新 | ClickFix、假面試、假遊戲、套件與擴充套件 |
+| 誰在用 | 犯罪集團 | 犯罪集團＋國家級行為者 |
+| 防守方能抓的 | 固定合約位址 | 需要結合行為、RPC 類型、程序來源 |
+
+<Aside type="tip" title="給防禦者的啟示">
+- **只封鎖單一合約、單一鏈或單一 RPC，已經擋不住。**
+- 行為（哪個程式、在什麼情境下連 RPC）比單一位址更耐用。
+- 合約位址仍是好用的情報，但要持續更新。
+</Aside>
+
+<TermCards items={[
+  { t: '供應鏈攻擊', d: '攻擊別人會用到的套件或工具，間接感染使用者。' },
+  { t: 'TxDataHiding', d: '把 C2 放在交易附帶資料裡，可跨鏈。' },
+  { t: 'NullReceiver', d: '用零金額交易的收款地址本身藏 C2 IP。' },
+  { t: 'Solana memo', d: 'Solana 交易可附帶的備註欄位，被拿來藏 C2。' },
+]} />
+
+<Takeaways items={[
+  'EtherHiding 每一代升級都在回應防守方的招數。',
+  '2026 年已發展到不需要合約的手法（TxDataHiding、NullReceiver）。',
+  '防禦要從「封位址」轉向「看行為」。',
+]} />
+
+<Quiz questions={[
+  { q: '第一代 EtherHiding（2023）的主要誘餌是？', options: ['ClickFix', '假瀏覽器更新', '假面試', 'WebRTC'], answer: 1, explain: 'ClearFake 早期用的是假瀏覽器更新畫面。' },
+  { q: '攻擊者為什麼改用 BSC 測試網？', options: ['測試網幣免費，手續費等於零，而且一樣刪不掉', '測試網比較安全', '測試網沒人監控所以合法', '測試網速度比較慢'], answer: 0, explain: 'Netskope 與 Trend Micro 都提到這一點。' },
+  { q: 'Unit 42 的 NullReceiver 把 C2 藏在哪裡？', options: ['合約資料', '交易備註', '零金額交易的收款地址本身', '網頁圖片'], answer: 2, explain: '惡意程式直接從收款地址的數字算出 IP。' },
+  { q: '面對第四代手法，下列哪個防禦觀念最正確？', options: ['封鎖一個合約就好', '只要盯 BSC', '結合行為、RPC 類型與程式來源來偵測', '請幣安刪除區塊鏈'], answer: 2, explain: '單點封鎖已經不夠，行為更耐用。' },
+  { q: 'TxDataHiding 相較第一代，主要解決了攻擊者什麼問題？', options: ['手續費太便宜', '固定合約位址容易被封鎖，改用可跨鏈的交易資料', '瀏覽器太慢', '網站太少'], answer: 1, explain: 'Unit 42 說明：某條鏈被盯，就到另一條鏈發新交易。' },
+]} />
+
+<Sources items={[
+  { title: 'Unit 42：Evolution of Web3 in Cloud Supply Chain Attacks（2026-10-07）', url: 'https://unit42.paloaltonetworks.com/web3-cloud-supply-chain-attacks/' },
+  { title: 'Google GTIG：UNC5142（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/unc5142-etherhiding-distribute-malware' },
+  { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding' },
+  { title: 'Cisco Talos（2026-11-18）', url: 'https://blog.talosintelligence.com/the-challenge-of-defending-against-bulletproof-dead-drops-on-public-blockchains/' },
+  { title: 'Trend Micro（2026-05-26）', url: 'https://www.trendmicro.com/en/research/26/e/smart-contracts-for-command-and-control.html' },
+  { title: 'Netskope Threat Labs（2026-08-31）', url: 'https://threatlabs.netskope.com/blog/2026/09/malware-on-the-blockchain-an-ongoing-campaigns-new-webrtc-twist' },
+  { title: 'Socket（2024-10-31）', url: 'https://socket.dev/blog/massive-npm-malware-campaign-leverages-ethereum-smart-contracts' },
+  { title: 'Sysdig：EtherRAT（2025-12-08）', url: 'https://www.sysdig.com/blog/etherrat-dprk-uses-novel-ethereum-implant-in-react2shell-attacks' },
+  { title: 'SoL 課程講義（未公開）：第 07 章' },
+]} />

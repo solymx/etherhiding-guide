@@ -1,0 +1,12 @@
+flowchart LR
+  subgraph Pub["區塊瀏覽器看得到 ✔"]
+    direction TB
+    p1["合約何時建立、誰建立"] ~~~ p2["每一次「更新」交易"] ~~~ p3["更新時寫入的資料（多半編碼過）"]
+  end
+  subgraph Hid["區塊瀏覽器看不到 ✘"]
+    direction TB
+    h1["哪些訪客讀過這個合約"] ~~~ h2["被讀了幾次"]
+  end
+  Pub ~~~ Hid
+  style Pub fill:#d1fae5,stroke:#047857
+  style Hid fill:#f1f5f9,stroke:#64748b

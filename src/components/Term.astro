@@ -1,0 +1,10 @@
+---
+/**
+ * 專有名詞提示：第一次出現時用。滑鼠移上、鍵盤 Tab 聚焦或手機點擊都會顯示白話解釋。
+ * 用法：<Term d="白話解釋">RPC</Term>
+ */
+interface Props { d: string }
+const { d } = Astro.props;
+const id = 'term-' + Math.random().toString(36).slice(2, 9);
+---
+<span class="eg-term" tabindex="0" aria-describedby={id}><slot /><span class="eg-term__tip" role="tooltip" id={id}>{d}</span></span>

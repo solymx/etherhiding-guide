@@ -1,0 +1,127 @@
+---
+title: 第 2 章　區塊鏈與智慧合約（完全白話版）
+description: 用公用帳本與自動販賣機的比喻，看懂區塊鏈、錢包、交易、手續費、智慧合約、RPC 與區塊瀏覽器。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '<strong>區塊鏈</strong>＝人人都能翻、寫了就擦不掉的公用帳本。',
+  '<strong>智慧合約</strong>＝釘在帳本上的自動販賣機：<strong>機器（程式碼）不能改，但裡面存的東西（資料）可以由主人更換</strong>。',
+  '<strong>寫入</strong>要付手續費而且公開留紀錄；<strong>讀取</strong>免費、帳本上不留紀錄——EtherHiding 就是利用這個差別。',
+]} />
+
+<Analogy title="社區公佈欄＋永久墨水＋自動販賣機">
+想像社區有一本**公用帳本**，放在廣場上誰都能翻；每一頁都用**永久墨水**寫，寫了就擦不掉；而且很多住戶家裡各自有一份副本，就算有人撕掉廣場那本，其他副本還在。
+
+有人在帳本上「釘」了一台**自動販賣機**：機器外殼（程式碼）一旦釘上就不能改；但機器主人可以付一點手續費，**更換展示窗裡的東西**（資料）。任何人都可以免費**看一眼**展示窗。
+</Analogy>
+
+<Figure src="illustrations/ch02-ledger-vending.svg" alt="左邊是社區公用帳本，記錄每一筆交易，人人可翻閱、永久墨水擦不掉。右邊是放大的自動販賣機，代表智慧合約：展示窗放著一張小紙條，看一眼免費不留紀錄，換內容只有主人能按而且要付手續費。" caption="圖 2-1　公用帳本與自動販賣機" source="ethereum.org 對區塊鏈與智慧合約的說明" />
+
+## 2.1　區塊鏈：大家一起保管的帳本
+
+<Term d="一種由很多電腦共同保存、按時間順序串起來的公用電子帳本。一旦寫進去就很難修改或刪除。">區塊鏈（blockchain）</Term>把一筆筆紀錄打包成「區塊」，一塊接一塊串起來。它有三個對本站很重要的特性：
+
+1. **公開**：大部分公有鏈上的紀錄，任何人都能查。
+2. **很難竄改、刪除**：資料被很多電腦各自保存，沒有一個「管理員」可以把某一頁撕掉。
+3. **沒有單一主機**：不像一般網站放在某家公司的伺服器上，所以也沒有「把那台主機關掉」這種事。
+
+常聽到的 <Term d="以太坊，目前最知名、支援智慧合約的區塊鏈之一。">Ethereum（以太坊）</Term>、<Term d="BNB Smart Chain，原名 Binance Smart Chain，與以太坊相容的區塊鏈。EtherHiding 第一個被完整記錄的案例就在這條鏈上。">BSC（BNB Smart Chain）</Term>、Polygon，都是可以跑智慧合約的區塊鏈。
+
+## 2.2　錢包、地址、交易與手續費
+
+- <Term d="管理你在區塊鏈上身分與資產的工具，裡面有一把只有你知道的「私鑰」。">錢包</Term>：在區塊鏈上的身分。每個錢包有一串像 `0x7f36…7c60` 的<strong>地址</strong>，有點像帳號。
+- <Term d="在區塊鏈上「寫入」的一個動作，例如轉帳、部署合約、修改合約裡的資料。會被永久記錄。">交易（transaction）</Term>：任何「寫入」帳本的動作，例如轉帳、建立合約、修改合約資料。每筆交易都會公開記錄：誰、何時、寫了什麼。
+- <Term d="送出交易時要付給網路的手續費。讀取資料不用付。">手續費（gas）</Term>：送出交易要付的錢。公開報告觀察到，攻擊者更新一次合約資料只要**大約幾毛到一點多美元**（第 4 章會細講）。
+
+## 2.3　智慧合約：釘在帳本上的自動販賣機
+
+<Term d="部署在區塊鏈上的小程式。任何人都可以呼叫它；它的程式碼部署後不能修改，但它儲存的資料可以依程式規則被更新。">智慧合約（smart contract）</Term>是放在區塊鏈上的小程式。它最重要、也最常被誤解的一點是：
+
+> **「智慧合約不可變」指的是程式碼不能改；合約裡存的資料，只要程式有提供寫入功能，就可以被更新。**
+
+這句話是理解 EtherHiding 的關鍵。攻擊者寫一個非常簡單的合約，只有兩個功能：
+
+- 「**存**一段文字」（只有攻擊者會用，要付手續費）
+- 「**讀**出那段文字」（任何人都能用，免費）
+
+然後把下一步要用的設定或程式碼，寫成那段文字存進去。
+
+## 2.4　讀和寫，差在哪？
+
+<Figure src="diagrams/ch02-read-write.svg" alt="左邊是寫入：合約擁有者的錢包送出交易並付 gas，寫進區塊鏈帳本，所有人都看得到誰、何時、寫了什麼。右邊是讀取：任何人的程式透過 eth_call 經由 RPC 服務窗口讀取帳本，回傳目前存的資料，不用付費也不留紀錄。" caption="圖 2-2　寫入 vs 讀取" source="Guardio Labs、Google GTIG、ethereum.org JSON-RPC 文件" />
+
+| | 寫入（改資料） | 讀取（看資料） |
+| --- | --- | --- |
+| 要不要付手續費 | 要 | **不用** |
+| 會不會在帳本留下紀錄 | 會，人人可查 | **不會** |
+| 誰在做 | 攻擊者（偶爾一次） | 每一位被引導的訪客（可能成千上萬） |
+
+讀取用的是一種叫 <Term d="以太坊相容區塊鏈上的一種「只讀查詢」：模擬執行合約的函式並回傳結果，但不產生交易、不付手續費、帳本上不留紀錄。">`eth_call`</Term> 的查詢。Guardio Labs 寫道：`eth_call` 是唯讀、免費的操作，原本是設計來模擬合約執行或讀資料的，**甚至不會被記錄在區塊鏈上**。Google GTIG 也強調，這讓取得惡意內容「既隱密又不用付手續費」。
+
+## 2.5　RPC：連到帳本的服務窗口
+
+一般人的電腦不會自己存一整份區塊鏈。要讀資料，程式會去找 <Term d="Remote Procedure Call，遠端程序呼叫。在區塊鏈的情境裡，指「幫你查區塊鏈資料的公開服務窗口」，例如幣安、Infura、Ankr 提供的網址。">RPC 節點</Term>，像是去銀行櫃檯請行員幫你查帳。
+
+這點對防禦非常重要：**帳本本身刪不掉，但大家幾乎都是透過少數幾家公開的「櫃檯」去讀**。Google GTIG 就指出，攻擊者是用中心化的服務去操作去中心化的帳本，這些服務是可以被監控、限流或封鎖的（第 8 章會用到）。
+
+## 2.6　區塊瀏覽器：帳本的查詢網站
+
+<Term d="讓人用網頁查詢區塊鏈內容的網站，例如 BscScan、Etherscan。可以看到每個地址、合約、交易的公開紀錄。">區塊瀏覽器</Term>（例如 BSC 的 BscScan、以太坊的 Etherscan）就像帳本的查詢網站，可以看到某個合約何時建立、被更新過幾次、每次寫了什麼。BscScan 可以把惡意地址標上警告標籤，但 Guardio 指出：**標籤只是提醒用瀏覽器查的人，並不會讓程式讀不到那個合約**。
+
+## 2.7　測試網：免費的練習場也被濫用
+
+<Term d="區塊鏈的「練習版」，運作方式和正式版（主網）一樣，但裡面的幣沒有價值，可以從「水龍頭」網站免費領。">測試網（testnet）</Term>是給開發者練習用的平行版本，運作跟正式版一樣，但裡面的幣沒有價值、可以免費領。Netskope 與 Trend Micro 在 2026 年都觀察到攻擊者把惡意合約放在 **BSC 測試網**：一樣刪不掉，而且**連手續費都省了**。
+
+<Aside type="note" title="區塊鏈本身是壞東西嗎？">
+不是。區塊鏈和智慧合約有很多正當用途。EtherHiding 只是**濫用**了它「公開、刪不掉、讀取免費」的特性，就像有人在公用佈告欄上貼暗號，不代表佈告欄本身有錯。
+</Aside>
+
+<TermCards items={[
+  { t: '區塊鏈', d: '人人可查、很難竄改的公用帳本。' },
+  { t: 'Ethereum／BSC／Polygon', d: '可以跑智慧合約的幾條區塊鏈。BSC 是 EtherHiding 第一個案例所在。' },
+  { t: '錢包／地址', d: '區塊鏈上的身分與帳號，長得像 0x 開頭的一串字。' },
+  { t: '交易', d: '寫入帳本的動作，公開且永久。' },
+  { t: 'gas（手續費）', d: '寫入要付的錢，讀取不用。' },
+  { t: '智慧合約', d: '區塊鏈上的小程式：程式碼不能改，資料可以改。' },
+  { t: 'eth_call', d: '只讀查詢：免費、不產生交易、帳本不留紀錄。' },
+  { t: 'RPC 節點', d: '幫你查區塊鏈的公開服務窗口。' },
+  { t: '區塊瀏覽器', d: 'BscScan、Etherscan 這類查帳網站。' },
+  { t: '測試網', d: '練習用的平行區塊鏈，幣免費。' },
+]} />
+
+<Takeaways items={[
+  '區塊鏈是公開、刪不掉的帳本；智慧合約是上面的小程式，程式碼不能改但資料可以改。',
+  '寫入要付費且公開；用 eth_call 讀取免費、不留紀錄。',
+  '大家都透過少數 RPC「櫃檯」讀帳本，這正是防守的切入點。',
+]} />
+
+<Quiz questions={[
+  { q: '「智慧合約不可變」指的是什麼？', options: ['合約裡的所有資料永遠不能改', '已部署的程式碼不能改，但資料可以依程式規則更新', '合約可以被幣安隨時刪除', '合約只能讀不能寫'], answer: 1, explain: '這是本章最重要的一句話：程式碼不可變，狀態（資料）可以改。' },
+  { q: '用 eth_call 讀取合約資料，下列敘述何者正確？', options: ['要付很多手續費', '會在帳本上留下讀取紀錄', '免費，而且帳本上不會留下這次讀取的紀錄', '只有合約主人可以讀'], answer: 2, explain: 'Guardio 與 Google GTIG 都指出 eth_call 是唯讀、免費、不產生交易。' },
+  { q: '攻擊者更新合約裡的資料時，會發生什麼事？', options: ['不用付錢也不留紀錄', '要付手續費，而且交易會公開記錄在帳本上', '必須經過幣安審核', '所有讀過的人都會收到通知'], answer: 1, explain: '寫入是一筆公開的交易，這也讓防守方可以觀察攻擊者何時改了什麼。' },
+  { q: 'RPC 節點最像下列哪個比喻？', options: ['銀行櫃檯，幫你查帳', '自動販賣機', '永久墨水', '水坑'], answer: 0, explain: '一般程式透過 RPC 這個「櫃檯」去讀區塊鏈資料。' },
+  { q: 'BscScan 把某合約標成「釣魚」之後，會怎樣？', options: ['合約就被刪掉了', '程式就讀不到它了', '只是提醒用瀏覽器查的人，程式照樣讀得到', '攻擊者會被自動抓到'], answer: 2, explain: 'Guardio 指出標籤不會讓 eth_call 失效。' },
+  { q: '攻擊者為什麼也會用「測試網」？', options: ['因為測試網比較快', '因為測試網的幣免費，連手續費都省了，而且一樣刪不掉', '因為測試網只有駭客在用', '因為測試網不需要網路'], answer: 1, explain: 'Netskope 與 Trend Micro 都提到測試網幣沒有價值、可免費領取。' },
+]} />
+
+<Sources items={[
+  { title: 'ethereum.org：Introduction to smart contracts', url: 'https://ethereum.org/en/developers/docs/smart-contracts/' },
+  { title: 'ethereum.org：Intro to Ethereum', url: 'https://ethereum.org/en/developers/docs/intro-to-ethereum/' },
+  { title: 'ethereum.org：JSON-RPC API（eth_call）', url: 'https://ethereum.org/en/developers/docs/apis/json-rpc/' },
+  { title: 'BNB Chain 文件：BNB Smart Chain', url: 'https://docs.bnbchain.org/bnb-smart-chain/' },
+  { title: 'Guardio Labs：“EtherHiding”（2023-10-13）', url: 'https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts', note: 'eth_call 唯讀免費、不記錄；BscScan 標籤' },
+  { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding', note: 'eth_call 不產生交易、免手續費' },
+  { title: 'Netskope Threat Labs（2026-08-31）', url: 'https://threatlabs.netskope.com/blog/2026/09/malware-on-the-blockchain-an-ongoing-campaigns-new-webrtc-twist', note: '為什麼用測試網' },
+  { title: 'Trend Micro：Smart Contracts for C&C: How ClearFake Hid in Plain Sight on BSC Testnet（2026-05-26）', url: 'https://www.trendmicro.com/en/research/26/e/smart-contracts-for-command-and-control.html' },
+  { title: 'SoL 課程講義（未公開）：第 01 章 §2、第 02 章 §2–3' },
+]} />

@@ -1,0 +1,23 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "fontFamily": "Noto Sans TC, Noto Sans CJK TC, PingFang TC, Microsoft JhengHei, sans-serif",
+    "fontSize": "16px",
+    "primaryColor": "#e0f2fe",
+    "primaryBorderColor": "#0e7490",
+    "primaryTextColor": "#0f172a",
+    "lineColor": "#334155",
+    "secondaryColor": "#fef3c7",
+    "tertiaryColor": "#f1f5f9"
+  },
+  "flowchart": {
+    "htmlLabels": false,
+    "curve": "basis",
+    "wrappingWidth": 420,
+    "nodeSpacing": 40,
+    "rankSpacing": 50
+  },
+  "sequence": {
+    "useMaxWidth": true
+  }
+}

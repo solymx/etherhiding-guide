@@ -1,0 +1,105 @@
+---
+title: 第 3 章　先認識「死信箱」與 C2
+description: 惡意程式為什麼不把指揮伺服器寫死？傳統死信箱怎麼運作？區塊鏈死信箱又多了什麼優勢？
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '<strong>C2</strong>（指揮與控制）是攻擊者遙控惡意程式的「總部」，一旦被找到就會被封鎖。',
+  '<strong>死信箱</strong>：惡意程式先去一個看起來無害的公開地方「看留言」，再依留言連到總部；總部被封，改留言就好。',
+  'EtherHiding 就是把死信箱搬到<strong>區塊鏈</strong>上：更難刪、讀取免費、流量看起來像正常的 Web3 服務。',
+]} />
+
+<Analogy title="間諜的公園長椅">
+老電影裡的間諜不會直接見面，而是約好在某個公園長椅底下塞紙條：「明天的接頭地點改到車站」。就算有人發現了上一個接頭地點，間諜只要換一張紙條就好。
+
+這張長椅就是「死信箱」。過去它可能是一則公開貼文、一個程式碼網站上的檔案；EtherHiding 則把它換成了**刪不掉的區塊鏈**。
+</Analogy>
+
+## 3.1　什麼是 C2？
+
+惡意程式進到電腦以後，通常需要跟攻擊者聯絡：回報「我進來了」、接收「下一步做什麼」、把偷到的資料傳回去。負責這件事的伺服器叫 <Term d="Command and Control，指揮與控制伺服器。攻擊者用它遙控已經進到受害電腦的惡意程式。">C2（Command and Control）</Term>。
+
+Cisco Talos 在 2026 年的分析指出：C2 是惡意活動的骨幹，**卻也是最脆弱的一環**。一旦 C2 的網址或 IP 被發現，主機商可以停機、網域註冊商可以停用網域、執法單位可以查扣，資安廠商也會把它加進封鎖清單，整個活動就可能癱瘓。
+
+## 3.2　為什麼不把 C2 寫死在程式裡？
+
+如果惡意程式裡直接寫著 C2 的網址，資安人員一分析樣本就能看到，然後封鎖。所以攻擊者發展出各種「讓 C2 很難被一次斷掉」的技巧，Talos 列舉的包括：自動產生大量網域、躲在大型 CDN 後面、點對點網路，以及本章主角——<Term d="Dead Drop Resolver：惡意程式不直接寫 C2 位址，而是先去一個合法、公開的服務讀取（通常編碼過的）位址，再依此連線。MITRE ATT&CK 編號 T1102.001。">死信箱（Dead Drop Resolver）</Term>。
+
+## 3.3　傳統死信箱怎麼運作？
+
+在 <Term d="MITRE 整理的攻擊手法百科全書，全球資安界用它當共同語言。每個手法都有編號，例如 T1102.001。">MITRE ATT&CK</Term> 中，死信箱是技術 **T1102.001**。做法是：
+
+<Steps>
+1. 攻擊者把（通常編碼過的）C2 位址，貼在一個合法、公開、看起來無害的服務上，例如 GitHub、Pastebin、社群貼文。
+2. 惡意程式先去讀這個「死信箱」。
+3. 解開後得到真正的 C2 位址，再連過去。
+</Steps>
+
+<Figure src="diagrams/ch03-dead-drop.svg" alt="惡意程式先去公開地方看留言，讀到編碼過的地址後連到攻擊者的指揮伺服器。攻擊者如果 C2 被封，只要改留言就好。" caption="圖 3-1　傳統死信箱的流程" source="MITRE ATT&CK T1102.001" />
+
+SoL 的講義整理了死信箱對攻擊者的三個好處：
+
+- **掩護**：企業網路本來就會連這些熱門服務，流量容易混在正常通訊裡。
+- **彈性**：C2 被封鎖後，只要改死信箱內容，不必重新散布惡意程式。
+- **保護後端**：分析惡意程式時，不一定能直接看到最終 C2。
+
+## 3.4　把死信箱搬到區塊鏈：多了什麼？
+
+傳統死信箱有個弱點：GitHub、Pastebin 可以把那則貼文**刪掉**。區塊鏈卻沒有人能刪。
+
+其實這個想法比 EtherHiding 更早：Talos 提到，2019 年 9 月 Trend Micro 發現 **Glupteba** 殭屍網路會從比特幣交易中讀出加密的 C2 位址。Chainalysis 把這類手法統稱為 <Term d="Blockchain Dead Drop，區塊鏈死信箱。Chainalysis 用來統稱所有「把 C2 指示藏在區塊鏈上」的手法，EtherHiding 是其中一種。">BDD（區塊鏈死信箱）</Term>，並分成兩型：
+
+| 類型 | 指示放哪裡 | 例子 |
+| --- | --- | --- |
+| 合約型 | 智慧合約裡存的資料 | EtherHiding／ClearFake（2023 起） |
+| 交易型 | 某筆交易附帶的資料欄位 | Glupteba（比特幣，2019）、北韓 UNC5342 讀取以太坊交易資料（2025） |
+
+和傳統死信箱相比，區塊鏈版多了這些對攻擊者有利的特性（綜合 Guardio、Google GTIG、Talos）：
+
+1. **難以下架**：沒有單一主機可以關掉，資料也刪不掉。
+2. **讀取免費、不留紀錄**：用 `eth_call` 讀，不付錢、帳本不記錄。
+3. **更新便宜**：改一次只要很少的手續費。
+4. **流量看起來正常**：連的是幣安、Infura、Ankr 這類合法服務。
+
+<Aside type="note" title="名詞小釐清">
+**EtherHiding** 是 Guardio 為「合約型」區塊鏈死信箱取的名字。名字裡雖然有 Ether，但第一個被完整記錄的案例在 BSC 上，後來也出現在以太坊、Polygon 等鏈。更廣義的「區塊鏈死信箱」還包含比特幣、Solana 等鏈上的交易型做法。
+</Aside>
+
+<TermCards items={[
+  { t: 'C2', d: '指揮與控制伺服器，攻擊者遙控惡意程式的總部。' },
+  { t: '死信箱（DDR）', d: '先去公開地方讀留言，再依留言找總部。' },
+  { t: 'MITRE ATT&CK', d: '攻擊手法百科，死信箱編號 T1102.001。' },
+  { t: 'BDD', d: 'Chainalysis 對「區塊鏈死信箱」的統稱，分合約型與交易型。' },
+  { t: 'Glupteba', d: '2019 年就用比特幣交易藏 C2 位址的殭屍網路，是區塊鏈死信箱的前輩。' },
+]} />
+
+<Takeaways items={[
+  'C2 是攻擊者的總部，也是最容易被斷掉的一環。',
+  '死信箱讓攻擊者換總部時只要改留言；區塊鏈版讓留言刪不掉、讀取免費。',
+  'EtherHiding 是「合約型」區塊鏈死信箱，更廣義的 BDD 還有交易型。',
+]} />
+
+<Quiz questions={[
+  { q: 'C2 指的是什麼？', options: ['一種防毒軟體', '攻擊者遙控惡意程式用的指揮伺服器', '區塊鏈的第二層', '一種瀏覽器'], answer: 1, explain: 'C2 = Command and Control，指揮與控制。' },
+  { q: '死信箱對攻擊者最大的好處是？', options: ['讓電腦跑更快', 'C2 被封鎖時只要改死信箱內容，不必重新散布惡意程式', '可以不用網路', '可以自動付款'], answer: 1, explain: '這就是「彈性」：換總部只要換一張紙條。' },
+  { q: '傳統死信箱（例如貼文）和區塊鏈死信箱最大的差別是？', options: ['區塊鏈版比較漂亮', '傳統貼文可以被平台刪除，區塊鏈上的資料幾乎刪不掉', '傳統版要付錢', '區塊鏈版只能在晚上用'], answer: 1, explain: '這是攻擊者把死信箱搬到區塊鏈的主要原因。' },
+  { q: '下列哪些屬於「區塊鏈死信箱」？', options: ['EtherHiding 把資料存在智慧合約', 'Glupteba 從比特幣交易讀出 C2', '把 C2 寫在 Pastebin 貼文', '北韓 UNC5342 讀取以太坊交易資料'], answer: [0, 1, 3], explain: 'Pastebin 是傳統死信箱，其餘三個都是區塊鏈上的死信箱。' },
+]} />
+
+<Sources items={[
+  { title: 'MITRE ATT&CK T1102.001 Web Service: Dead Drop Resolver', url: 'https://attack.mitre.org/techniques/T1102/001/' },
+  { title: 'Cisco Talos：The challenge of defending against bulletproof dead drops on public blockchains（2026-11-18）', url: 'https://blog.talosintelligence.com/the-challenge-of-defending-against-bulletproof-dead-drops-on-public-blockchains/', note: 'C2 的脆弱性、各種躲避技巧、Glupteba' },
+  { title: 'Chainalysis：EtherHiding & Blockchain Dead Drops（2026-09-17）', url: 'https://www.chainalysis.com/blog/etherhiding-blockchain-dead-drops/', note: 'BDD 分類' },
+  { title: 'Guardio Labs：“EtherHiding”（2023-10-13）', url: 'https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts' },
+  { title: 'SoL 課程講義（未公開）：第 01 章 §1–2' },
+]} />

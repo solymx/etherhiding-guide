@@ -1,0 +1,16 @@
+flowchart TB
+  subgraph N["正常情況"]
+    direction LR
+    U1["你的瀏覽器"] -->|"我要看這一頁"| W1["新聞網站"]
+    W1 -->|"文章、圖片"| U1
+  end
+  subgraph H["網站被入侵後"]
+    direction LR
+    U2["你的瀏覽器"] -->|"我要看這一頁"| W2["同一個新聞網站<br/>（被偷偷塞了一段程式）"]
+    W2 -->|"文章 + 隱藏的小程式"| U2
+    U2 -->|"小程式自動去拿下一步指示"| X["攻擊者準備的地方"]
+    X -->|"假更新 / 假驗證畫面"| U2
+  end
+  N ~~~ H
+  style X fill:#fee2e2,stroke:#b91c1c
+  style W2 fill:#fef3c7,stroke:#b45309

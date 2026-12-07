@@ -1,0 +1,52 @@
+---
+title: EtherHiding 白話教學
+description: 給完全沒有資安或區塊鏈背景的人：看懂「把惡意程式藏在區塊鏈上」的 EtherHiding，以及一般人、站長、企業怎麼防。
+template: splash
+hero:
+  title: 把惡意程式藏在區塊鏈上？<br/>EtherHiding 白話教學
+  tagline: 不用懂程式、不用懂加密貨幣，跟著 10 個章節，用生活比喻看懂這個 2023 年後越來越常見的攻擊手法，以及你可以怎麼保護自己。
+  actions:
+    - text: 從第 0 章開始
+      link: ch00-start/
+      icon: right-arrow
+    - text: 我很急，直接看怎麼防
+      link: ch08-defense/
+      icon: approve-check
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## 這個網站在講什麼？
+
+想像有人在你常去的新聞網站上偷偷動了手腳。你只是打開網頁，畫面卻跳出「瀏覽器需要更新」或「請完成人機驗證」，要你照著步驟做。你照做了，電腦裡的密碼和錢包就被偷走。
+
+更麻煩的是：攻擊者把「下一步要做什麼」的指示，寫在**區塊鏈**這本誰也刪不掉的公用帳本上。資安人員把他們的網站關掉，他們只要在帳本上改一行字，又能繼續作案。這個手法叫做 **EtherHiding**。
+
+<CardGrid>
+  <Card title="零基礎友善" icon="open-book">
+    每個專有名詞第一次出現都有白話解釋（滑鼠移上去或點一下），每章都有比喻和圖解。
+  </Card>
+  <Card title="每章都能自我檢查" icon="pencil">
+    固定版型：30 秒重點 → 比喻 → 圖解 → 正文 → 名詞小卡 → 收穫三條 → 小測驗。
+  </Card>
+  <Card title="只講防禦" icon="approve-check">
+    本站只講概念、偵測與防禦，不提供任何可以拿去攻擊的程式碼。
+  </Card>
+  <Card title="每句話都有出處" icon="document">
+    內容依據講者 SoL 的課程講義，以及 Google、Guardio、Microsoft 等公開研究，每章附來源連結。
+  </Card>
+</CardGrid>
+
+## 你可以從這裡開始
+
+<CardGrid>
+  <LinkCard title="一般讀者：照順序讀" description="第 0 章到第 10 章，約 2～3 小時，每章 10～20 分鐘。" href="ch00-start/" />
+  <LinkCard title="站長：先顧好網站" description="第 1 章（網站怎麼被入侵）＋第 8 章（站長防禦清單）。" href="ch01-website-compromise/" />
+  <LinkCard title="資安人員：看進階附錄" description="ATT&CK 對照、SOC 狩獵清單、已 defang 的精選 IoC。" href="appendix/attack-mapping/" />
+  <LinkCard title="查名詞" description="64 個名詞的白話解釋。" href="glossary/" />
+</CardGrid>
+
+---
+
+作者：**SoL**　｜　[關於本站](about/)　｜　內容授權：CC BY-NC-SA 4.0（待確認）

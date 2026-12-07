@@ -1,0 +1,219 @@
+---
+title: 第 10 章　總複習
+description: 20 題總測驗、20 則常見問答，以及接下來可以讀什麼。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  'EtherHiding = 把「下一步指示」藏在刪不掉的區塊鏈上，用免費、不留紀錄的 <code>eth_call</code> 讀出來。',
+  '它仍要<strong>騙你動手</strong>：假更新、ClickFix、假面試。',
+  '防守點：<strong>站長顧好網站、企業管好通往 RPC 的門、每個人在「親手執行」前停下來</strong>。',
+]} />
+
+<Analogy title="一張圖記住全部">
+**被收買的守衛**（被入侵的網站）→ 去**刪不掉的公佈欄**（區塊鏈）看**暗號紙條**（合約資料）→ 秀出**冒牌快遞單**（假更新／假驗證）→ **你親手簽名**（貼指令、裝檔案）才會出事。
+</Analogy>
+
+<Figure src="diagrams/ch04-flow.svg" alt="EtherHiding 典型流程序列圖（同第 4 章圖 4-1）" caption="圖 10-1　複習：EtherHiding 典型流程（同圖 4-1）" source="Guardio Labs、Google GTIG" />
+
+## 10.1　總測驗：一般篇（12 題）
+
+<Quiz title="總測驗・一般篇" questions={[
+  { q: '區塊鏈最接近哪個比喻？', options: ['公司內部的私人筆記本', '人人能翻、用永久墨水寫的公用帳本', '可以隨時撕掉的便條紙', '只有銀行能看的帳簿'], answer: 1, explain: '公開、很難竄改、很多人各自保存副本。' },
+  { q: '「智慧合約不可變」的正確意思是？', options: ['所有資料都不能改', '程式碼不能改，資料可以依規則更新', '合約只能用一次', '合約只能讀'], answer: 1, explain: '這是理解 EtherHiding 的關鍵句。' },
+  { q: 'eth_call 讀取的特性是？', options: ['要付手續費', '會在帳本留下紀錄', '免費、不產生交易、不留紀錄', '只有攻擊者能用'], answer: 2, explain: '見第 2 章。' },
+  { q: 'EtherHiding 是由誰命名？', options: ['Google', 'Microsoft', 'Guardio Labs', 'Netskope'], answer: 2, explain: '2023-10-13。' },
+  { q: '什麼是水坑攻擊？', options: ['入侵大家常去的網站等訪客上門', '把電腦泡水', '寄釣魚信', '破解 Wi-Fi'], answer: 0, explain: '見第 1 章。' },
+  { q: '死信箱對攻擊者的主要好處是？', options: ['C2 被封時只要改留言', '速度更快', '不用網路', '可以合法'], answer: 0, explain: '見第 3 章。' },
+  { q: '網頁要你按 Win+R、Ctrl+V、Enter，這是？', options: ['正常驗證', 'ClickFix 攻擊', 'Windows 更新', '網路測速'], answer: 1, explain: '一律關掉。' },
+  { q: '瀏覽器更新應該從哪裡來？', options: ['你正在看的新聞網站', '瀏覽器自己的更新機制或公司派送', '陌生 Email 附件', '社群私訊'], answer: 1, explain: '網頁叫你下載的更新都不要裝。' },
+  { q: '北韓相關 UNC5342 主要用什麼誘餌？', options: ['假瀏覽器更新', '假面試、假作業', '假中獎通知', '假簡訊'], answer: 1, explain: 'Google GTIG 2025-10-16。' },
+  { q: 'BscScan 把合約標成惡意，程式還讀得到嗎？', options: ['讀不到', '讀得到', '要付費才讀得到', '只有晚上讀得到'], answer: 1, explain: '標籤只提醒人，不影響 eth_call。' },
+  { q: '不需要區塊鏈的公司，最划算的網路控制是？', options: ['過濾員工電腦對公開 RPC／測試網的連線', '封鎖全部網站', '禁止使用電腦', '什麼都不做'], answer: 0, explain: '見第 8 章。' },
+  { q: '如果已經照著假驗證貼上指令，第一步應該？', options: ['重開機', '斷網並通報資訊／資安單位', '再貼一次', '刪掉瀏覽器紀錄就好'], answer: 1, explain: '先止血再通報，並用乾淨裝置改密碼。' },
+]} />
+
+## 10.2　總測驗：進階篇（8 題）
+
+<Quiz title="總測驗・進階篇" questions={[
+  { q: 'UNC5142 的三層合約中，存放誘餌網址與解密金鑰的是？', options: ['Router', 'Logic', 'Storage', 'Proxy'], answer: 2, explain: '第三層 Storage（保險櫃）。' },
+  { q: 'UNC5342 讀取區塊鏈的主要方式是？', options: ['自建全節點', '公開 RPC 的 eth_call', '區塊瀏覽器／資料 API（例如 Binplorer）', '直接讀網頁原始碼'], answer: 2, explain: 'GTIG 指出 JADESNOW 透過多家 API 服務讀取。' },
+  { q: 'UNC5342 把後續程式藏在以太坊的哪裡？', options: ['合約的 storage', '送往燃燒地址之交易的附帶資料', '區塊的時間戳記', 'NFT 圖片'], answer: 1, explain: '收款地址本身不重要，重點是交易資料。' },
+  { q: 'Unit 42 的 NullReceiver 把 C2 藏在哪？', options: ['合約變數', '交易 calldata', '零金額交易的收款地址', 'Solana memo'], answer: 2, explain: 'Unit 42（2026-10-07）。' },
+  { q: '為什麼只封鎖 Infura 一家 RPC 往往不夠？', options: ['因為 Infura 不重要', '樣本常內建多家 RPC 輪流或並行查詢', '因為 RPC 不能封鎖', '因為攻擊者自己架節點'], answer: 1, explain: 'EtherRAT 9 個、GuidePoint 案例 9 個 Polygon RPC。' },
+  { q: 'GTIG 對 UNC5142 散布的 VIDAR、LUMMAC.V2 等的歸屬態度是？', options: ['確定是 UNC5142 開發', '不直接歸給 UNC5142，可能代為散布', '歸給北韓', '歸給 Microsoft'], answer: 1, explain: '架水坑與寫最終惡意程式的不一定是同一群。' },
+  { q: '為什麼 SOC 不能只盯 eth_call？', options: ['因為 eth_call 已經被淘汰', '因為有些變種改查交易資料或 Solana memo，用的是其他查詢方法', '因為 eth_call 一定加密看不到', '因為 RPC 不會留日誌'], answer: 1, explain: 'Unit 42（2026-10-07）與 Talos（2026-11-18）都提到鏈上死信箱不只一種讀法；講義附錄 B 有整理。' },
+  { q: 'Chainalysis 稱 BDD 活動在某類 AI 模型推出後上升約 440%，正確解讀是？', options: ['證明 AI 造成攻擊', '是 Chainalysis 的統計與相關性說法，應標明來源', '業界公認數字', '與 EtherHiding 無關'], answer: 1, explain: '相關不等於因果。' },
+]} />
+
+## 10.3　常見問答（Q&A）
+
+<details>
+<summary><strong>Q1. 我只是看了被入侵的網站，會不會已經中毒？</strong></summary>
+
+在 EtherHiding 這條線上，打開網頁通常只會「秀出騙人的畫面」；多數案例要你親手下載或貼上指令才會真正中毒。如果你沒有照做，風險相對低；但仍建議更新瀏覽器與系統。若照做了，請看第 8 章的應變步驟。
+
+</details>
+
+<details>
+<summary><strong>Q2. 區塊鏈是不是很危險，最好都不要碰？</strong></summary>
+
+不是。區塊鏈本身有很多正當用途，EtherHiding 只是濫用它「公開、刪不掉、讀取免費」的特性。
+
+</details>
+
+<details>
+<summary><strong>Q3. 為什麼幣安或以太坊不把惡意合約刪掉？</strong></summary>
+
+區塊鏈的設計就是沒有人能刪除已寫入的資料或已部署的程式。BscScan 可以加警告標籤，但程式照樣能讀（Guardio）。
+
+</details>
+
+<details>
+<summary><strong>Q4. 那就完全沒辦法擋了嗎？</strong></summary>
+
+可以擋。攻擊者讀帳本時幾乎都經過公開 RPC 或區塊瀏覽器 API，這些中介可以被監控、限流或封鎖；企業可以過濾不需要的連線；最後一步又需要你親手執行，所以使用者教育很有效（Google GTIG、第 8 章）。
+
+</details>
+
+<details>
+<summary><strong>Q5. 每個被入侵的網站都有自己的合約嗎？</strong></summary>
+
+通常不是。大量網站共用同一個或一小組合約，攻擊者改一次全部同步（講義第 02 章 §6）。
+
+</details>
+
+<details>
+<summary><strong>Q6. 攻擊者為什麼不把整個惡意程式都放在區塊鏈上？</strong></summary>
+
+寫入要付手續費、容量也有限，所以鏈上多半放「網址、金鑰、短程式」這類常要更換的設定，大檔案仍放在鏈外（講義第 02 章 §2.3）。
+
+</details>
+
+<details>
+<summary><strong>Q7. 名字有 Ether，是不是只發生在以太坊？</strong></summary>
+
+不是。第一個完整記錄的案例在 BSC，之後也出現在以太坊、Polygon、BSC 測試網；廣義的區塊鏈死信箱還有 Solana、比特幣、TRON。
+
+</details>
+
+<details>
+<summary><strong>Q8. 手機會中招嗎？</strong></summary>
+
+本站引用的公開報告主要描述 Windows 與 macOS 的感染鏈（例如 ClickFix 叫你開「執行」或「終端機」）。手機的情況這些報告沒有細談，本站不做推測；但「不裝網頁叫你裝的東西」這個原則一樣適用。
+
+</details>
+
+<details>
+<summary><strong>Q9. Mac 比較安全嗎？</strong></summary>
+
+不見得。Microsoft 提到 2025 年 6 月有針對 macOS 的 ClickFix 散布 AMOS 竊密程式；Trend Micro 2026 年的案例也依作業系統分流 Windows 與 macOS 受害者。
+
+</details>
+
+<details>
+<summary><strong>Q10. 防毒軟體擋得住嗎？</strong></summary>
+
+有幫助，但 ClickFix 因為是使用者親手執行，Microsoft 指出可能繞過傳統的自動化防護。所以「不貼陌生指令」這個習慣很重要。
+
+</details>
+
+<details>
+<summary><strong>Q11. EtherHiding 和 ClearFake、UNC5142 是什麼關係？</strong></summary>
+
+EtherHiding 是**技術**；ClearFake 是**活動／惡意程式**；UNC5142 是 GTIG 給背後**行為者**的代號。講義建議三者分開講。
+
+</details>
+
+<details>
+<summary><strong>Q12. 為什麼各家廠商對同一群駭客的名字不一樣？</strong></summary>
+
+每家廠商用自己的資料分群命名，邊界不一定完全相同。例如 Unit 42 稱活動為 Contagious Interview，GTIG 用 UNC5342 描述把 EtherHiding 用在這條線上的行為者。
+
+</details>
+
+<details>
+<summary><strong>Q13. 站長發現網站被注入，刪掉那段程式就好了嗎？</strong></summary>
+
+不夠。還要找後門、換掉所有帳密、更新外掛，並假設攻擊者可能再回來（講義第 04 章 §5.2）。
+
+</details>
+
+<details>
+<summary><strong>Q14. 公司有區塊鏈部門，不能全面封鎖 RPC 怎麼辦？</strong></summary>
+
+用允許清單只放行需要的單位與程式，其他網段照樣過濾；並把「一般員工瀏覽器或暫存資料夾裡的程式連 RPC」當成高優先告警。
+
+</details>
+
+<details>
+<summary><strong>Q15. 測試網不是「玩具鏈」嗎？</strong></summary>
+
+測試網的幣沒價值，但合約一樣刪不掉，而且攻擊者連手續費都省了。Netskope 追蹤的活動涉及超過 5,400 個網站，惡意內容就放在 BSC 測試網上。企業電腦去連測試網，通常說不過去。
+
+</details>
+
+<details>
+<summary><strong>Q16. 防守方能不能「預知」攻擊者要換什麼網址？</strong></summary>
+
+因為寫入是公開的，防守方可以持續監控已知合約與錢包，在新內容被寫入時就察覺（講義第 04 章 §4）。實務上仍要面對加密、多鏈與換合約等限制。
+
+</details>
+
+<details>
+<summary><strong>Q17. 我是開發者，最該注意什麼？</strong></summary>
+
+不在公司電腦跑面試作業；小心安裝套件時自動執行的腳本；把 CI/CD 主機納入監控（Unit 42）。
+
+</details>
+
+<details>
+<summary><strong>Q18. EtherHiding 會偷什麼？</strong></summary>
+
+它本身只負責「藏指示」。最後被投放的惡意程式多半是資訊竊取程式，偷瀏覽器密碼、Cookie、錢包、密碼管理器資料（Google GTIG）。
+
+</details>
+
+<details>
+<summary><strong>Q19. 本站的數字會過時嗎？</strong></summary>
+
+會。合約、網域、統計都會變。本站內容依據 2026 年 12 月前的公開報告，引用時請回到原始報告確認。
+
+</details>
+
+<details>
+<summary><strong>Q20. 我想學更深入的分析技術，可以去哪？</strong></summary>
+
+請看[進階附錄](../appendix/attack-mapping/)與[延伸學習](../appendix/further/)。
+
+</details>
+
+## 10.4　接下來可以讀什麼？
+
+- [名詞表](../glossary/)：64 個名詞的白話解釋。
+- [進階附錄 D：參考資料](../appendix/references/)：本站引用的所有公開報告。
+
+<TermCards items={[
+  { t: '技術／活動／行為者', d: 'EtherHiding／ClearFake／UNC5142，三層要分開。' },
+  { t: '中心化入口', d: '公開 RPC 與區塊瀏覽器 API，防守的切入點。' },
+  { t: '親手執行', d: '攻擊鏈的最後一步，也是最容易攔下的一步。' },
+]} />
+
+<Takeaways items={[
+  'EtherHiding 讓攻擊者用刪不掉的區塊鏈藏下一步指示。',
+  '它從 2023 年的水坑，擴散到國家級假面試、供應鏈與多鏈手法。',
+  '每一層（網站、網路、電腦、人）都能把攻擊鏈切斷。',
+]} />
+
+<Sources items={[
+  { title: '本站第 0～9 章所列全部來源', url: '../appendix/references/' },
+]} />

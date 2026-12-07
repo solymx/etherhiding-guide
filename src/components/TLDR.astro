@@ -1,0 +1,9 @@
+---
+/** 30 秒重點 */
+interface Props { items: string[] }
+const { items } = Astro.props;
+---
+<section class="eg-box eg-tldr" aria-label="30 秒重點">
+  <p class="eg-box__title">⏱️ 30 秒重點</p>
+  <ul>{items.map((i) => <li set:html={i} />)}</ul>
+</section>

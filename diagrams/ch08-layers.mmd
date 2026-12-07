@@ -1,0 +1,14 @@
+flowchart TB
+  subgraph R1[" "]
+    direction LR
+    L1["① 網站層<br/>站長把網站顧好：更新外掛、2FA、<br/>檔案完整性檢查、CSP"] --> L2["② 網路層<br/>不需要就別讓電腦連區塊鏈：<br/>過濾公開 RPC／測試網"]
+  end
+  subgraph R2[" "]
+    direction LR
+    L3["③ 電腦層<br/>盯住可疑連續動作：<br/>剪貼簿 → 執行視窗 → PowerShell"] --> L4["④ 人<br/>認得誘餌：不裝來路不明的更新、<br/>不貼陌生指令"]
+  end
+  R1 --> R2
+  R2 --> OK(["任何一層擋下，攻擊鏈就斷了"])
+  style R1 fill:#ffffff,stroke:#ffffff
+  style R2 fill:#ffffff,stroke:#ffffff
+  style OK fill:#d1fae5,stroke:#047857

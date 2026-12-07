@@ -1,0 +1,17 @@
+sequenceDiagram
+  autonumber
+  actor U as 網站訪客
+  participant S as 被入侵的網站
+  participant R as 公開 RPC 服務
+  participant B as 區塊鏈上的合約
+  participant X as 攻擊者的網站
+  U->>S: 打開網頁
+  S-->>U: 網頁＋偷塞的小程式（loader）
+  U->>R: eth_call：請給我合約裡存的資料
+  R->>B: 查詢（只讀）
+  B-->>R: 一串編碼過的內容
+  R-->>U: 回傳
+  Note over U: 在瀏覽器裡解開，<br/>得到下一步指示
+  U->>X: 依指示去拿誘餌頁
+  X-->>U: 假更新／假驗證畫面
+  Note over U: 若照做，才會真正下載或執行惡意程式

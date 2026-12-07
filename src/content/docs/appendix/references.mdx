@@ -1,0 +1,60 @@
+---
+title: 附錄 D　參考資料
+description: 本站引用的所有公開報告，依類型整理並附中文說明。
+---
+
+本站內容只依據 **SoL 課程講義（未公開）** 與下列公開資料。英文報告都附上一句中文重點；日期為原文發表日。
+
+> **數字怎麼讀**：廠商報告中的統計（例如網站數、增幅）都是該廠商自己的觀測。本站在內文會標明「據某廠商稱」，例如 Chainalysis 的 BDD 增幅數字。
+
+## D.1　命名與第一代（2023）
+
+| 來源 | 中文重點 |
+|---|---|
+| [Guardio Labs：“EtherHiding” — Hiding Web2 Malicious Code in Web3 Smart Contracts（2023-10-13）](https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts) | 首次命名 EtherHiding；ClearFake 把程式碼放在 BSC 合約；eth_call 免費且不留紀錄 |
+| [Randy McEoin：ClearFake Malware Analysis（2023-08-06）](https://rmceoin.github.io/malware-analysis/2023/08/06/clearfake.html) | 最早公開分析 ClearFake 假更新活動的文章之一 |
+| [KrebsOnSecurity：The Fake Browser Update Scam Gets a Makeover（2023-10）](https://krebsonsecurity.com/2023/10/the-fake-browser-update-scam-gets-a-makeover/) | 假瀏覽器更新詐騙的新變化，介紹給一般讀者 |
+
+## D.2　工業化與國家級採用（2024–2025）
+
+| 來源 | 中文重點 |
+|---|---|
+| [Google GTIG／Mandiant：UNC5142 Leverages EtherHiding（2025-10-16）](https://cloud.google.com/blog/topics/threat-intelligence/unc5142-etherhiding-distribute-malware) | 約 14,000 個被注入網頁；2024-11 起三層合約；每次更新約 0.25～1.50 美元 |
+| [Google GTIG：DPRK Adopts EtherHiding（2025-10-16）](https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding) | 北韓相關 UNC5342 自 2025-02 採用；假面試；第一個被觀察到採用的國家級行為者 |
+| [Microsoft Threat Intelligence：Think before you Click(Fix)（2025-08-21）](https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/) | ClickFix 自 2024 年初興起；手法與防禦建議 |
+| [Socket：Massive npm malware campaign leverages Ethereum smart contracts（2024-10-31）](https://socket.dev/blog/massive-npm-malware-campaign-leverages-ethereum-smart-contracts) | npm 惡意套件用以太坊合約藏 C2 |
+| [Kaspersky Securelist：Tsundere botnet（2025-11-20）](https://securelist.com/tsundere-node-js-botnet-uses-ethereum-blockchain/117979/) | Node.js 殭屍網路從以太坊取得 C2 |
+| [Koi Security／Palo Alto Networks：GlassWorm（2025-10-18）](https://www.paloaltonetworks.com/blog/security-operations/glassworm-first-self-propagating-worm-using-invisible-code-hits-openvsx-marketplace/) | VS Code／OpenVSX 擴充套件蠕蟲，用 Solana memo 存資料 |
+| [Sysdig：EtherRAT（2025-12-08）](https://www.sysdig.com/blog/etherrat-dprk-uses-novel-ethereum-implant-in-react2shell-attacks) | 查詢 9 個 RPC 取多數結果；Sysdig 歸因北韓 |
+| [Unit 42：Hacking Employers and Seeking Employment（2023-11）](https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/) | 假面試（Contagious Interview）活動的原始報告 |
+
+## D.3　2026 年的新發展
+
+| 來源 | 中文重點 |
+|---|---|
+| [eSentire：MuddyWater APT + Tsundere Botnet（2026-03-12）](https://www.esentire.com/blog/muddywater-apt-tsundere-botnet-etherhiding-the-c2) | eSentire 稱伊朗相關 MuddyWater 部署 Tsundere |
+| [Check Point Research：Iranian MOIS Actors & the Cyber Crime Connection（2026-03-10）](https://research.checkpoint.com/2026/iranian-mois-actors-the-cyber-crime-connection/) | 提醒歸因時要謹慎 |
+| [Trend Micro：Smart Contracts for C&C（2026-05-26）](https://www.trendmicro.com/en/research/26/e/smart-contracts-for-command-and-control.html) | ClearFake 改用 BSC 測試網；四個合約共用部署錢包；建議限制剪貼簿寫入 |
+| [Cribl：EtherHiding malware campaign on the blockchain（2026-08-11）](https://cribl.io/blog/cribl-secops-uncovers-etherhiding-malware-campaign-on-the-blockchain/) | Polygon 上的 ClickFix 活動 |
+| [Netskope Threat Labs：Malware on the Blockchain — New WebRTC Twist（2026-08-31）](https://threatlabs.netskope.com/blog/2026/09/malware-on-the-blockchain-an-ongoing-campaigns-new-webrtc-twist) | 5,400 多個網站、2,200 多個組織；WebRTC 變種；封鎖整個測試網 RPC 池 |
+| [GuidePoint Security：EtherHiding Exposed](https://www.guidepointsecurity.com/blog/etherhiding-exposed-deep-dive/) | Polygon FakeCaptcha 活動；9 個 Polygon RPC |
+| [Chainalysis：EtherHiding & Blockchain Dead Drops（2026-09-17）](https://www.chainalysis.com/blog/etherhiding-blockchain-dead-drops/) | 提出 BDD 分類；增幅數字為 Chainalysis 自身統計 |
+| [Unit 42：Evolution of Web3 in Cloud Supply Chain Attacks（2026-10-07）](https://unit42.paloaltonetworks.com/web3-cloud-supply-chain-attacks/) | 三個演化階段；ChainDrop；NullReceiver 等手法 |
+| [Cisco Talos：Bulletproof dead drops on public blockchains（2026-11-18）](https://blog.talosintelligence.com/the-challenge-of-defending-against-bulletproof-dead-drops-on-public-blockchains/) | 為什麼難防；Solana、TRON 案例；SOC 建議 |
+
+## D.4　標準與基礎知識
+
+| 來源 | 中文重點 |
+|---|---|
+| [MITRE ATT&CK T1102.001 Dead Drop Resolver](https://attack.mitre.org/techniques/T1102/001/) | 死信箱技術的官方條目 |
+| [MITRE ATT&CK T1189 Drive-by Compromise](https://attack.mitre.org/techniques/T1189/) | 路過式入侵 |
+| [ethereum.org：Intro to Ethereum](https://ethereum.org/en/developers/docs/intro-to-ethereum/) | 以太坊入門 |
+| [ethereum.org：Introduction to smart contracts](https://ethereum.org/en/developers/docs/smart-contracts/) | 智慧合約入門 |
+| [ethereum.org：JSON-RPC API](https://ethereum.org/en/developers/docs/apis/json-rpc/) | eth_call 等查詢方法的定義 |
+| [BNB Chain 文件：BNB Smart Chain](https://docs.bnbchain.org/bnb-smart-chain/) | BSC 官方文件 |
+| [WordPress 官方：Hardening WordPress](https://developer.wordpress.org/advanced-administration/security/hardening/) | WordPress 強化指南 |
+| [MDN：Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) | CSP 說明 |
+
+## D.5　原始圖片
+
+本站所有圖解都是自繪。若想看原報告中的截圖（例如假更新畫面、ClickFix 畫面、區塊瀏覽器畫面），請直接到上方原文連結觀看；本站不轉載廠商圖片。
