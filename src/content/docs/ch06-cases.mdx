@@ -42,7 +42,7 @@ EtherHiding 像是一種「開鎖技巧」。學會它的有專偷大樓的集�
 - **怎麼做**（GTIG，2025-10-16）：
   1. 透過假招募、假面試誘騙開發者下載惡意專案（第 5 章）。
   2. 初始下載器 JADESNOW 透過 Binplorer 等**區塊瀏覽器 API**，讀取 BSC 上的合約取得下一階段。該合約前四個月更新 20 次以上，平均每次約 1.37 美元。
-  3. 下一階段再去讀**以太坊交易**：攻擊者把資料附在送往「燃燒地址」的交易裡，惡意程式只讀交易附帶的資料，收款地址本身不重要。
+  3. 下一階段再去讀**以太坊交易**：攻擊者把資料附在送往「[燃燒地址](../ch02-blockchain-basics/#abi-calldata)」的交易裡，惡意程式只讀交易的 <Term d="交易附帶送出的資料。這裡通常不是在呼叫某個合約功能，而是把要藏的內容放在這段資料裡。">calldata</Term>（見[第 2 章](../ch02-blockchain-basics/#abi-calldata)對這兩個詞的說明），收款地址本身不重要。
   4. 最終安裝 INVISIBLEFERRET 後門，偷瀏覽器密碼、Cookie、信用卡、MetaMask／Phantom 錢包、1Password 等資料，打包傳回攻擊者伺服器與 Telegram。
 - GTIG 也提到，同一個 BSC 合約和 **2025 年 6 月** React Native Aria、GlueStack 的 npm 供應鏈攻擊有關聯。
 
@@ -97,7 +97,7 @@ Chainalysis 在 2026 年 9 月 17 日的報告中**聲稱**：
   { t: 'UNC5342', d: 'GTIG 代號：北韓相關、假面試、JADESNOW、INVISIBLEFERRET。' },
   { t: 'Contagious Interview', d: 'Unit 42 對北韓假面試活動的命名。' },
   { t: 'npm', d: 'JavaScript 套件庫，供應鏈攻擊的熱門目標。' },
-  { t: '燃燒地址', d: '沒有人能動用的地址，常被當成「把資料寄過去」的收件地址。' },
+  { t: '燃燒地址', d: '沒有人有鑰匙的信箱；概念說明見第 2 章。UNC5342 把資料放在送往這類地址的交易 calldata 裡。' },
   { t: 'WebRTC', d: '瀏覽器內建的即時通訊技術，被用來開隱密通道。' },
   { t: 'MaaS', d: '惡意程式即服務：犯罪者把惡意工具出租給別人用。' },
 ]} />

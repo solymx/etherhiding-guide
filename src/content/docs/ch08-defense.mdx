@@ -48,7 +48,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 - **更新**：WordPress 核心、主題、外掛保持最新；移除不用的外掛。
 - **帳號**：管理員帳號用唯一的強密碼＋<Term d="兩步驟驗證：登入時除了密碼，還要手機驗證碼或實體金鑰。">2FA</Term>；假設帳密可能已經在地下市場流通。
 - **檔案完整性**：留意主題、外掛資料夾、`header.php`／`footer.php`、資料庫中突然多出的 script。Netskope 提醒：植入程式可能**接在正常的 JavaScript 檔案後面**，或放在**假的外掛資料夾**。
-- **內容安全政策**：設定 <Term d="Content Security Policy：網站告訴瀏覽器「只准從哪些地方載入程式、連線到哪些地方」的安全設定。">CSP</Term>，限制可以載入程式的來源與可以連線的對象。講義提醒 CSP 不是萬能（例如 Netskope 看到的 WebRTC 變體會借用頁面上合法程式的 nonce），但能提高攻擊成本。
+- **內容安全政策**：設定 <Term d="Content Security Policy：網站告訴瀏覽器「只准從哪些地方載入程式、連線到哪些地方」的安全設定。">CSP</Term>，限制可以載入程式的來源與可以連線的對象。講義提醒 CSP 不是萬能（例如 Netskope 看到的 WebRTC 變體會借用頁面上合法程式的 nonce），但能提高攻擊成本。這裡的 nonce 是 CSP 用來允許特定內嵌腳本的一次性通行證，和[第 2 章](../ch02-blockchain-basics/#abi-calldata)講的「交易 nonce」（帳戶流水號）只是剛好同名，意思完全不同。
 - **前台自檢**：定期用**沒登入、乾淨的瀏覽器**看自己的網站，打開開發者工具的「網路」分頁，看有沒有對區塊鏈 RPC（例如網址裡有 `bsc`、`testnet`、`polygon`）的連線。
 - **清乾淨**：發現注入後，除了刪掉那段程式，還要找後門、**換掉所有帳密**，並假設攻擊者可能再回來。
 
@@ -91,7 +91,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 <TermCards items={[
   { t: '允許清單', d: '只放行明確需要的對象，其餘預設擋下。' },
   { t: '2FA', d: '兩步驟驗證：密碼之外再加一道。' },
-  { t: 'CSP', d: '網站限制可載入程式與連線對象的安全設定。' },
+  { t: 'CSP', d: '網站限制可載入程式與連線對象的安全設定。其中的 nonce 和區塊鏈交易 nonce 是兩回事。' },
   { t: 'SOC', d: '資安監控中心，負責看告警、做調查。' },
   { t: 'CI/CD', d: '自動建置與部署程式的流程與主機。' },
 ]} />

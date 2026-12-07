@@ -1,6 +1,6 @@
 ---
 title: 第 2 章　區塊鏈與智慧合約（完全白話版）
-description: 用公用帳本與自動販賣機的比喻，看懂區塊鏈、錢包、交易、手續費、智慧合約、RPC 與區塊瀏覽器。
+description: 用公用帳本與自動販賣機的比喻，看懂區塊鏈、錢包、交易、手續費、智慧合約、RPC、區塊瀏覽器，以及 ABI、選擇器、calldata、nonce 與燃燒地址。
 ---
 
 import TLDR from '../../components/TLDR.astro';
@@ -17,6 +17,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
   '<strong>區塊鏈</strong>＝人人都能翻、寫了就擦不掉的公用帳本。',
   '<strong>智慧合約</strong>＝釘在帳本上的自動販賣機：<strong>機器（程式碼）不能改，但裡面存的東西（資料）可以由主人更換</strong>。',
   '<strong>寫入</strong>要付手續費而且公開留紀錄；<strong>讀取</strong>免費、帳本上不留紀錄——EtherHiding 就是利用這個差別。',
+  '呼叫合約時，<strong>calldata</strong>＝<strong>選擇器</strong>（菜單編號）＋參數；對照的說明書叫 <strong>ABI</strong>。',
 ]} />
 
 <Analogy title="社區公佈欄＋永久墨水＋自動販賣機">
@@ -78,7 +79,73 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 <Term d="讓人用網頁查詢區塊鏈內容的網站，例如 BscScan、Etherscan。可以看到每個地址、合約、交易的公開紀錄。">區塊瀏覽器</Term>（例如 BSC 的 BscScan、以太坊的 Etherscan）就像帳本的查詢網站，可以看到某個合約何時建立、被更新過幾次、每次寫了什麼。BscScan 可以把惡意地址標上警告標籤，但 Guardio 指出：**標籤只是提醒用瀏覽器查的人，並不會讓程式讀不到那個合約**。
 
-## 2.7　測試網：免費的練習場也被濫用
+
+<a id="abi-calldata"></a>
+
+## 2.7　合約怎麼被呼叫：ABI、選擇器、calldata、nonce、燃燒地址
+
+在區塊瀏覽器上看「呼叫合約」的交易，或程式發出 `eth_call` 時，送出去的資料不是隨便一串亂碼，而是有固定格式。把下面五個詞弄懂，後面看真實案例會輕鬆很多。
+
+<Analogy title="到餐廳點餐">
+- **ABI** 是菜單兼說明書：上面寫有哪些菜、點的時候要說清楚什麼。
+- **函式選擇器（selector）** 是菜單上的餐點編號，廚房看編號就知道你點哪一道。
+- **calldata** 是你寫好的點餐單：先寫編號，再寫「不要香菜、辣度小」這類參數。
+- **nonce** 是這個帳戶的流水號，像支票本上的序號，每開一張就加一，用來防止同一張支票被送出兩次。
+- **燃燒地址** 是一個沒有人有鑰匙的信箱：東西寄進去就拿不回來，但信箱裡的「信件內容」大家仍看得到。
+</Analogy>
+
+### ABI：說明書
+
+<Term d="Application Binary Interface，應用程式二元介面。一份說明書，告訴外部程式：這個合約有哪些功能、要帶什麼參數、回傳什麼。常見的形式是一份 JSON 清單。">ABI</Term>是呼叫合約時用的「說明書」。ethereum.org 把它形容成編譯合約時一併產出的 JSON 檔，好讓應用程式知道合約有哪些功能、該怎麼呼叫。沒有這份說明書，程式就不知道一串位元組代表「讀資料」還是「轉帳」。
+
+### 函式選擇器：菜單編號
+
+要點哪一道菜，不會把整份菜單都念一遍，而是報一個編號。<Term d="Function selector。呼叫合約時，calldata 開頭的 4 個位元組，用來指定要執行哪一個功能。它是函式簽名的 Keccak-256 雜湊值的前 4 個位元組。">函式選擇器（selector）</Term>就是這個編號。
+
+依照 Solidity 的 ABI 規格：把函式簽名（函式名稱加上參數型別，例如 `transfer(address,uint256)`）做 <Term d="以太坊使用的一種雜湊演算法。同樣的輸入永遠得到同一串輸出，但無法從輸出反推出輸入。">Keccak-256</Term> 雜湊，再取**前 4 個位元組**。一個廣為人知、與攻擊無關的例子是 ERC-20 代幣的轉帳功能：
+
+```text
+transfer(address,uint256)
+→ Keccak-256 的前 4 個位元組 = 0xa9059cbb
+```
+
+（本站已在本機驗證此算式；ethereum.org 的交易說明也用同一個例子。）
+
+### calldata：寫好的點餐單
+
+<Term d="呼叫合約時附帶送出的資料。對交易來說，就是 input data 這個欄位；對 eth_call 來說，就是請求裡的 data 欄位。通常前 4 個位元組是選擇器，後面是依 ABI 編碼的參數。">calldata</Term>就是那張點餐單。ethereum.org 寫道：合約會依照 ABI 解讀這段資料；**前 4 個位元組指定要呼叫哪個功能，其餘是依 ABI 編碼的參數**。
+
+<Figure src="diagrams/ch02-calldata.svg" alt="左邊是 ABI，比喻成合約的說明書或菜單，例如 transfer(address, uint256)。箭頭標註把函式簽名做 keccak256、取前 4 個位元組。右邊是一筆 eth_call 的 calldata，像點餐單，分成選擇器 0xa9059cbb 與依 ABI 編碼的參數兩塊。" caption="圖 2-3　ABI 對照 calldata：選擇器加上參數" source="ethereum.org《Transactions》；Solidity Contract ABI Specification" />
+
+<Aside type="note" title="跟 EtherHiding 有什麼關係？">
+- **選擇器可以當偵測線索**：防守方如果在代理或日誌裡看得到 `eth_call` 的請求內容，可以比對 `data` 開頭的 4 個位元組，是否為已知的惡意功能編號。例如 Guardio 記錄 ClearFake 第一代用 `get()`，選擇器是 `0x6d4ce63c`。講義提醒：選擇器可以改、合約也可以換，必須搭配地址與持續更新的情報，不能當成唯一條件。
+- **不一定經過合約的「功能」**：像 Google GTIG 記錄的 UNC5342，是把後續程式放在**送往燃燒地址的交易的 calldata** 裡。那種交易往往不是在呼叫某個合約功能，收款地址本身也不重要，惡意程式要的是交易附帶的資料。細節見[第 6 章](../ch06-cases/)。
+- 本節只說明格式概念，**不提供把惡意資料解開或還原成可執行程式的步驟**。
+</Aside>
+
+### nonce：這個帳戶的流水號
+
+區塊鏈上的 <Term d="帳戶的交易計數器。對一般錢包（外部帳戶）來說，等於這個地址已經成功送出幾筆交易；每送出一筆就加一，用來防止同一筆交易被重複廣播執行。">nonce</Term>，是這個帳戶的計數器。ethereum.org 對帳戶與交易的說明都寫道：它是依序增加的計數，標示這個帳戶送出的交易編號；同一個 nonce 只能成功執行一筆，用來防止重放。
+
+在區塊瀏覽器的交易頁或地址頁，通常可以看到 nonce。對防守方來說，這可以幫助判斷某個（已公開報告的）錢包**已經送出幾筆交易、有多活躍**。但請注意：nonce 數的是「送出過幾筆交易」，**不一定等於「合約被更新過幾次」**，因為同一個錢包也可能拿來部署合約或做其他寫入。
+
+<Aside type="caution" title="同一個英文詞，兩個意思">
+這裡的 nonce 是**區塊鏈交易的流水號**。第 8 章會看到網站的 <Term d="Content Security Policy 裡允許特定內嵌腳本的一次性通行證，和區塊鏈交易的 nonce 是兩回事。">CSP nonce</Term>：那是瀏覽器安全政策裡，用來允許某一小段內嵌程式的「一次性通行證」。兩個都叫 nonce（密碼學裡「只能用一次的值」），但場景完全不同，請不要混在一起。
+</Aside>
+
+### 燃燒地址：沒有人有鑰匙的信箱
+
+<Term d="沒有人持有對應私鑰的地址，送進去的資產等於燒掉、無法再轉出。常見例子是 0x000000000000000000000000000000000000dEaD（常簡寫成 0x00…dEaD）。">燃燒地址（burn address）</Term>就像沒有人有鑰匙的信箱。一個廣為使用的例子是：
+
+```text
+0x000000000000000000000000000000000000dEaD
+```
+
+常被簡寫成 `0x00…dEaD`。因為沒有對應的私鑰，送進去的幣或代幣拿不回來；但交易本身（包含 calldata）仍然公開記錄在帳本上。
+
+Google GTIG 在 UNC5342 的報告中指出：攻擊者把後續程式藏在**送往這類燃燒地址**的以太坊交易裡，惡意程式去讀交易的 calldata。信箱是空的沒關係，重點是「寄出時夾在信封裡的那張紙」。
+
+## 2.8　測試網：免費的練習場也被濫用
 
 <Term d="區塊鏈的「練習版」，運作方式和正式版（主網）一樣，但裡面的幣沒有價值，可以從「水龍頭」網站免費領。">測試網（testnet）</Term>是給開發者練習用的平行版本，運作跟正式版一樣，但裡面的幣沒有價值、可以免費領。Netskope 與 Trend Micro 在 2026 年都觀察到攻擊者把惡意合約放在 **BSC 測試網**：一樣刪不掉，而且**連手續費都省了**。
 
@@ -96,13 +163,19 @@ import { Aside, Steps } from '@astrojs/starlight/components';
   { t: 'eth_call', d: '只讀查詢：免費、不產生交易、帳本不留紀錄。' },
   { t: 'RPC 節點', d: '幫你查區塊鏈的公開服務窗口。' },
   { t: '區塊瀏覽器', d: 'BscScan、Etherscan 這類查帳網站。' },
+  { t: 'ABI', d: '合約的說明書／菜單，告訴程式有哪些功能、怎麼呼叫。' },
+  { t: '函式選擇器', d: '菜單編號：函式簽名 Keccak-256 的前 4 個位元組。' },
+  { t: 'calldata', d: '點餐單：選擇器加上依 ABI 編碼的參數。' },
+  { t: 'nonce（交易）', d: '這個帳戶送出交易的流水號，一筆加一。' },
+  { t: '燃燒地址', d: '沒有人有鑰匙的信箱；送進去的資產拿不回來，但交易資料仍公開。' },
   { t: '測試網', d: '練習用的平行區塊鏈，幣免費。' },
 ]} />
 
 <Takeaways items={[
   '區塊鏈是公開、刪不掉的帳本；智慧合約是上面的小程式，程式碼不能改但資料可以改。',
   '寫入要付費且公開；用 eth_call 讀取免費、不留紀錄。',
-  '大家都透過少數 RPC「櫃檯」讀帳本，這正是防守的切入點。',
+  '呼叫合約時，calldata＝選擇器（菜單編號）＋參數，對照的說明書是 ABI；選擇器可當偵測線索。',
+  '交易 nonce 是帳戶流水號，和網站 CSP nonce 是兩回事；燃燒地址是沒人有鑰匙的信箱。',
 ]} />
 
 <Quiz questions={[
@@ -112,16 +185,26 @@ import { Aside, Steps } from '@astrojs/starlight/components';
   { q: 'RPC 節點最像下列哪個比喻？', options: ['銀行櫃檯，幫你查帳', '自動販賣機', '永久墨水', '水坑'], answer: 0, explain: '一般程式透過 RPC 這個「櫃檯」去讀區塊鏈資料。' },
   { q: 'BscScan 把某合約標成「釣魚」之後，會怎樣？', options: ['合約就被刪掉了', '程式就讀不到它了', '只是提醒用瀏覽器查的人，程式照樣讀得到', '攻擊者會被自動抓到'], answer: 2, explain: 'Guardio 指出標籤不會讓 eth_call 失效。' },
   { q: '攻擊者為什麼也會用「測試網」？', options: ['因為測試網比較快', '因為測試網的幣免費，連手續費都省了，而且一樣刪不掉', '因為測試網只有駭客在用', '因為測試網不需要網路'], answer: 1, explain: 'Netskope 與 Trend Micro 都提到測試網幣沒有價值、可免費領取。' },
+  { q: 'ABI 最接近哪個比喻？', options: ['餐廳的菜單兼說明書', '沒有人有鑰匙的信箱', '銀行櫃檯', '支票上的流水號'], answer: 0, explain: 'ABI 告訴外部程式這個合約有哪些功能、要帶什麼參數。' },
+  { q: '函式選擇器（selector）是什麼？', options: ['合約的完整原始碼', '函式簽名經 Keccak-256 雜湊後的前 4 個位元組', '錢包的私鑰', 'RPC 伺服器的網址'], answer: 1, explain: '這是 Solidity ABI 規格的定義。例如 ERC-20 的 transfer(address,uint256) 選擇器是 0xa9059cbb。' },
+  { q: '一筆 eth_call 的 calldata，通常由哪兩部分組成？', options: ['私鑰和簽名', '手續費和時間戳', '選擇器，加上依 ABI 編碼的參數', 'IP 位址和網域'], answer: 2, explain: 'ethereum.org 寫道：前 4 個位元組指定功能，其餘是依 ABI 編碼的參數。' },
+  { q: '區塊鏈交易裡的 nonce，正確的意思是？', options: ['網站 CSP 用來放行內嵌腳本的通行證', '這個帳戶送出交易的流水號，每送出一筆就加一', '燃燒地址的簡稱', '選擇器的另一個名字'], answer: 1, explain: '和 CSP nonce 只是剛好同名。ethereum.org 把它定義成帳戶的交易計數器。' },
+  { q: '燃燒地址為什麼被拿來藏資料？', options: ['因為那裡的資料會自動加密', '因為寄進去的資產拿不回來，但交易的 calldata 仍公開，惡意程式可以去讀', '因為燃燒地址會把紀錄刪掉', '因為只有攻擊者能讀燃燒地址'], answer: 1, explain: 'Google GTIG 記錄 UNC5342 把後續程式放在送往燃燒地址之交易的 calldata 裡。' },
 ]} />
 
 <Sources items={[
   { title: 'ethereum.org：Introduction to smart contracts', url: 'https://ethereum.org/en/developers/docs/smart-contracts/' },
   { title: 'ethereum.org：Intro to Ethereum', url: 'https://ethereum.org/en/developers/docs/intro-to-ethereum/' },
   { title: 'ethereum.org：JSON-RPC API（eth_call）', url: 'https://ethereum.org/en/developers/docs/apis/json-rpc/' },
+  { title: 'ethereum.org：Transactions（calldata、選擇器、nonce）', url: 'https://ethereum.org/en/developers/docs/transactions/', note: '前 4 個位元組為選擇器，其餘為 ABI 編碼參數；例子 0xa9059cbb' },
+  { title: 'ethereum.org：Ethereum accounts（nonce）', url: 'https://ethereum.org/en/developers/docs/accounts/', note: '外部帳戶的 nonce＝已送出的交易筆數' },
+  { title: 'ethereum.org：Compiling smart contracts（ABI）', url: 'https://ethereum.org/en/developers/docs/smart-contracts/compiling/' },
+  { title: 'ethereum.org Glossary：ABI、Nonce', url: 'https://ethereum.org/en/glossary/' },
+  { title: 'Solidity：Contract ABI Specification', url: 'https://docs.soliditylang.org/en/latest/abi-spec.html', note: '選擇器＝函式簽名 Keccak-256 的前 4 個位元組' },
   { title: 'BNB Chain 文件：BNB Smart Chain', url: 'https://docs.bnbchain.org/bnb-smart-chain/' },
-  { title: 'Guardio Labs：“EtherHiding”（2023-10-13）', url: 'https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts', note: 'eth_call 唯讀免費、不記錄；BscScan 標籤' },
-  { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding', note: 'eth_call 不產生交易、免手續費' },
+  { title: 'Guardio Labs：“EtherHiding”（2023-10-13）', url: 'https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts', note: 'eth_call 唯讀免費、不記錄；get() 選擇器 0x6d4ce63c' },
+  { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding', note: 'eth_call 免手續費；UNC5342 讀取送往燃燒地址之交易的 calldata' },
   { title: 'Netskope Threat Labs（2026-08-31）', url: 'https://threatlabs.netskope.com/blog/2026/09/malware-on-the-blockchain-an-ongoing-campaigns-new-webrtc-twist', note: '為什麼用測試網' },
   { title: 'Trend Micro：Smart Contracts for C&C: How ClearFake Hid in Plain Sight on BSC Testnet（2026-05-26）', url: 'https://www.trendmicro.com/en/research/26/e/smart-contracts-for-command-and-control.html' },
-  { title: 'SoL 課程講義（未公開）：第 01 章 §2、第 02 章 §2–3' },
+  { title: 'SoL 課程講義（未公開）：第 01 章 §2、第 02 章 §2–3、第 04 章 §2（選擇器作為線索）' },
 ]} />

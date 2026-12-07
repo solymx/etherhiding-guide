@@ -1,0 +1,11 @@
+flowchart LR
+  A["ABI：合約的說明書／菜單<br/>列出有哪些功能、參數怎麼排<br/>例：transfer(address, uint256)"]
+  A -->|"函式簽名做 keccak256<br/>取前 4 個位元組"| CD
+  subgraph CD["一筆 eth_call 的 calldata＝點餐單"]
+    direction LR
+    X["選擇器<br/>0xa9059cbb<br/>點的是哪一道"]
+    Y["參數<br/>依 ABI 編碼<br/>這次要點什麼"]
+  end
+  style A fill:#e0f2fe,stroke:#0e7490
+  style X fill:#fef3c7,stroke:#b45309
+  style Y fill:#dcfce7,stroke:#15803d

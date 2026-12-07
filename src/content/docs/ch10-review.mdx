@@ -40,6 +40,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
   { q: 'BscScan 把合約標成惡意，程式還讀得到嗎？', options: ['讀不到', '讀得到', '要付費才讀得到', '只有晚上讀得到'], answer: 1, explain: '標籤只提醒人，不影響 eth_call。' },
   { q: '不需要區塊鏈的公司，最划算的網路控制是？', options: ['過濾員工電腦對公開 RPC／測試網的連線', '封鎖全部網站', '禁止使用電腦', '什麼都不做'], answer: 0, explain: '見第 8 章。' },
   { q: '如果已經照著假驗證貼上指令，第一步應該？', options: ['重開機', '斷網並通報資訊／資安單位', '再貼一次', '刪掉瀏覽器紀錄就好'], answer: 1, explain: '先止血再通報，並用乾淨裝置改密碼。' },
+  { q: '區塊鏈交易裡的 nonce，和網站 CSP 的 nonce，關係是？', options: ['兩者是同一件事', '只是剛好同名：前者是帳戶送出交易的流水號，後者是允許特定內嵌腳本的通行證', 'nonce 就是燃燒地址', 'CSP nonce 可以拿來付手續費'], answer: 1, explain: '兩個都叫 nonce（一次性的值），但場景完全不同，見第 2 章與第 8 章。' },
 ]} />
 
 ## 10.2　總測驗：進階篇（8 題）
@@ -53,6 +54,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
   { q: 'GTIG 對 UNC5142 散布的 VIDAR、LUMMAC.V2 等的歸屬態度是？', options: ['確定是 UNC5142 開發', '不直接歸給 UNC5142，可能代為散布', '歸給北韓', '歸給 Microsoft'], answer: 1, explain: '架水坑與寫最終惡意程式的不一定是同一群。' },
   { q: '為什麼 SOC 不能只盯 eth_call？', options: ['因為 eth_call 已經被淘汰', '因為有些變種改查交易資料或 Solana memo，用的是其他查詢方法', '因為 eth_call 一定加密看不到', '因為 RPC 不會留日誌'], answer: 1, explain: 'Unit 42（2026-10-07）與 Talos（2026-11-18）都提到鏈上死信箱不只一種讀法；講義附錄 B 有整理。' },
   { q: 'Chainalysis 稱 BDD 活動在某類 AI 模型推出後上升約 440%，正確解讀是？', options: ['證明 AI 造成攻擊', '是 Chainalysis 的統計與相關性說法，應標明來源', '業界公認數字', '與 EtherHiding 無關'], answer: 1, explain: '相關不等於因果。' },
+  { q: '呼叫合約時，calldata 通常由哪兩部分組成？', options: ['RPC 網址與手續費', '選擇器（前 4 個位元組）加上依 ABI 編碼的參數', '私鑰與公開金鑰', '區塊高度與時間戳'], answer: 1, explain: 'ABI 是說明書，選擇器是菜單編號，calldata 是寫好的點餐單。見第 2 章 §2.7。' },
 ]} />
 
 ## 10.3　常見問答（Q&A）
@@ -199,7 +201,7 @@ EtherHiding 是**技術**；ClearFake 是**活動／惡意程式**；UNC5142 是
 
 ## 10.4　接下來可以讀什麼？
 
-- [名詞表](../glossary/)：64 個名詞的白話解釋。
+- [名詞表](../glossary/)：67 個名詞的白話解釋。
 - [進階附錄 D：參考資料](../appendix/references/)：本站引用的所有公開報告。
 
 <TermCards items={[
