@@ -1,0 +1,30 @@
+flowchart TB
+  subgraph L["一般人這一側"]
+    direction LR
+    A["被入侵網站上的網頁"]
+    B["加密貨幣錢包"]
+    C["開發工具"]
+  end
+
+  subgraph M["少數幾家中心化入口"]
+    direction LR
+    D["官方公開 RPC"]
+    E["商業 RPC 服務商"]
+    F["區塊瀏覽器 API"]
+  end
+
+  subgraph R["去中心化的節點網路（節點彼此互相連接）"]
+    direction LR
+    G["節點 A"]
+    H["節點 B"]
+    I["節點 C"]
+  end
+
+  A --> D
+  A --> E
+  B --> E
+  C --> D
+  C --> F
+  D --> G
+  E --> H
+  F --> I

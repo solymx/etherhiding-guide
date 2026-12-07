@@ -83,7 +83,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 <details>
 <summary><strong>Q4. 那就完全沒辦法擋了嗎？</strong></summary>
 
-可以擋。攻擊者讀帳本時幾乎都經過公開 RPC 或區塊瀏覽器 API，這些中介可以被監控、限流或封鎖；企業可以過濾不需要的連線；最後一步又需要你親手執行，所以使用者教育很有效（Google GTIG、第 8 章）。
+可以擋。攻擊者讀帳本時幾乎都經過公開 RPC 或區塊瀏覽器 API，這些中介可以被監控、限流或封鎖；企業可以過濾不需要的連線；最後一步又需要你親手執行，所以使用者教育很有效（Google GTIG、[第 8 章](../ch08-defense/)、[補充：中心化的 RPC](../rpc-centralization/)）。
 
 </details>
 
@@ -201,12 +201,12 @@ EtherHiding 是**技術**；ClearFake 是**活動／惡意程式**；UNC5142 是
 
 ## 10.4　接下來可以讀什麼？
 
-- [名詞表](../glossary/)：75 個名詞的白話解釋。
+- [名詞表](../glossary/)：76 個名詞的白話解釋。也可先讀[補充：中心化的 RPC](../rpc-centralization/)。
 - [進階附錄 D：參考資料](../appendix/references/)：本站引用的所有公開報告。
 
 <TermCards items={[
   { t: '技術／活動／行為者', d: 'EtherHiding／ClearFake／UNC5142，三層要分開。' },
-  { t: '中心化入口', d: '公開 RPC 與區塊瀏覽器 API，防守的切入點。' },
+  { t: '中心化入口', d: '公開 RPC 與區塊瀏覽器 API，防守的切入點。詳見補充頁「中心化的 RPC」。' },
   { t: '親手執行', d: '攻擊鏈的最後一步，也是最容易攔下的一步。' },
 ]} />
 
