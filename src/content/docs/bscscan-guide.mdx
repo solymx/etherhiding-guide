@@ -1,0 +1,354 @@
+---
+title: 實戰：怎麼看 BscScan 合約頁（以一個攻擊者合約為例）
+description: 一步一步看懂區塊瀏覽器 BscScan 上的合約頁、交易列表、Contract 與 Events 分頁、交易明細與建立者地址，每個欄位都用白話解釋，並學會從畫面上辨認可疑特徵。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Shot from '../../components/Shot.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import Term from '../../components/Term.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '<strong>BscScan</strong> 是 BSC 區塊鏈的「公開查詢網站」，貼上地址就能看到這個合約誰建的、什麼時候建的、被呼叫過幾次、每次花多少錢。',
+  '本篇拿一個<strong>已被公開報告點名</strong>的攻擊者合約當標本，逐欄解釋：頁面頂部、三張資訊卡、分頁列、交易列表、Contract、Events、交易明細、建立者地址。',
+  '全程<strong>只看不碰</strong>：不連錢包、不用 Write Contract、不複製或解碼任何文字、不點廣告。',
+  '看完你會知道：哪些特徵讓它看起來可疑，以及防守方可以拿這些資訊做什麼。',
+]} />
+
+<Aside type="danger" title="開始前請先讀完（安全守則）">
+1. **只看不點**：本篇用的截圖都是我們在唯讀狀態下截的。你自己去看時，同樣只瀏覽，不要按任何會「做事」的按鈕。
+2. **不要連接錢包**（Connect Wallet），也**不要使用 Write Contract**（寫入功能）。這兩個是會動到你資產的入口。
+3. **不要複製、解碼或執行**頁面上任何看起來像亂碼的長文字（例如 Events、Input Data 裡的那一大串）。本篇的截圖已把這些內容遮起來，也**不會教你怎麼解開它**。
+4. BscScan 頁面上的**贊助橫幅是賭博網站廣告**，和合約無關，不要點。截圖裡已用灰色塊遮蓋並標示「廣告已遮蓋」；右上角的 Buy／Play／Gaming 選單我們也標成「不要點」。
+5. 建議用沒有登入任何帳號、也沒有安裝錢包外掛的瀏覽器設定檔；在公司環境請先取得資安單位同意。
+6. 本篇出現的地址只是**公開情資（IoC）**，用純文字寫出，**不是**可以操作的按鈕。
+</Aside>
+
+<Analogy title="BscScan＝政府的公開登記簿查詢系統">
+想像區塊鏈是一本全民都能翻的**公開帳本**（[第 2 章](../ch02-blockchain-basics/)），而 BscScan 就是這本帳本的**查詢窗口**，像地政事務所的謄本查詢：
+
+- **地址頁**＝一棟建物的謄本：誰蓋的、什麼時候蓋的、裡面登記了哪些事。
+- **交易明細頁**＝一張收據：誰、在什麼時間、對誰、做了什麼、手續費多少。
+- 謄本寫得再詳細，**也不代表這棟建物安不安全**。查詢窗口只負責「公開」，不負責「把關」。
+</Analogy>
+
+## 1　這個地址是誰的？先說清楚來源
+
+教學用的合約地址由站主 SoL 提供：
+
+```text
+0x8eac3198dd72f3e07108c4c7cff43108ad48a71c
+```
+
+我們在公開資料裡查到：**Google 威脅情報小組（GTIG）在 2025 年 10 月 16 日的報告《DPRK Adopts EtherHiding》，把這個地址列為北韓相關行為者 UNC5342 使用的 BNB Smart Chain（BSC）合約**，用來存放第二階段下載器 JADESNOW；報告也列出合約的擁有者地址 `0x9bc1355344b54dedf3e44296916ed15653844509`。（GTIG 原話的白話翻譯：「UNC5342 用來存放第二階段 JADESNOW 酬載的 BNB Smart Chain 合約」。）
+
+報告中跟我們這次在畫面上看到的內容**可以互相對上**的幾點：
+
+| GTIG 報告寫的 | 我們在 BscScan 上看到的 |
+|---|---|
+| 合約擁有者是 `0x9bc1…4509` | Contract Creator 是 `0x9BC13553…653844509`（BscScan 顯示大小寫混用的寫法，意思相同） |
+| 合約在前四個月被更新 20 次以上 | 交易頁籤顯示共 23 筆交易，全都是 Mint，全都由 Creator 發出 |
+| GTIG 自 2025 年 2 月起追蹤到 UNC5342 使用 EtherHiding | 「1 yr 303 days ago」，以截圖當天（2026-12-07）往回推約是 2025 年 2 月初 |
+| 資料存放形式為 Base64 加 XOR 加密的文字 | Events 裡的 `text` 是一大段看起來像 Base64 的亂碼（本站**沒有**解碼，所以**不能**說這一段就是 JADESNOW） |
+| 示例更新交易 `0x5c77567f…8856` 的呼叫方式 | 我們另外用公開 RPC 查過，那筆交易開頭的 4 個位元組也是 `0xd3fc9864`（同一個 `mint` 功能） |
+
+GTIG 還寫到，這個合約也被連結到 2025 年 6 月影響 React Native Aria 與 GlueStack、經由遭入侵 npm 套件的供應鏈攻擊。細節以[原文](https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding)為準。
+
+<Aside type="caution" title="兩件事要分清楚">
+- **「BscScan 標記它是惡意」——沒有這回事。** 我們看到的頁面上沒有任何紅色警告或惡意標籤。它之所以被認定為惡意，是因為 GTIG 這類研究團隊的**調查報告**，而不是 BscScan 的標籤。
+- **畫面上的特徵只能當線索，不能單獨當證據。** 第 12 節會列出「看起來可疑」的地方；但真正下結論，要靠公開報告、其他情資，或更完整的調查。
+</Aside>
+
+## 2　調查動線：從哪裡看到哪裡
+
+我們會依這個順序走：
+
+1. **合約頁**：頁面頂部 → 三張資訊卡 → 分頁列 → 交易列表。
+2. **Contract 分頁**：原始碼、ABI、位元碼、讀取功能。
+3. **Events 分頁**：合約廣播過哪些事件。
+4. **交易明細頁**：挑最新一筆，逐欄看。
+5. **建立者（Creator）地址頁**：誰在操作、錢從哪來、還在做什麼。
+
+## 3　頁面頂部
+
+<Shot src="images/bscscan/bsc-01a-top.webp" alt="BscScan 合約頁頂部，標有 1 到 5 號：搜尋列、BNB 價格與 Gas、Contract 標題與地址、Source Code 徽章、三張資訊卡。廣告與 Buy/Play/Gaming 按鈕已用灰色與黃色塊遮蓋。" caption="圖 B-1　合約頁頂部（截圖時間 2026-12-07，台北時間；廣告已遮蓋）" />
+
+| 編號 | 欄位英文名 | 中文意思 | 這個合約上看到什麼 | 白話解讀 |
+|---|---|---|---|---|
+| ① | Search by Address / Txn Hash / Block / Token / Domain Name | 搜尋列 | 我們貼進去的是合約地址 | 像電話簿的查詢框：貼地址、交易代碼、區塊號、代幣名稱或網域名稱都可以。貼上後按 Enter 就好。 |
+| ② | BNB Price／Gas | BNB 價格與目前的手續費行情 | 截圖時 BNB 約 467 美元，Gas 0.05 Gwei | 這是「今天的行情」，和這個合約無關。<strong>BNB</strong> 是 BSC 上拿來付手續費的原生幣；<strong>Gwei</strong> 是手續費的小單位（十億分之一個 BNB）。手續費（gas）的觀念見[第 2 章 §2.2](../ch02-blockchain-basics/)。 |
+| ③ | Contract ＋地址 | 頁面標題與這個地址 | 標題寫 <strong>Contract</strong>，後面是 `0x8EaC3198…8AD48A71c` | 標題寫 Contract，代表這個地址上<strong>有程式碼</strong>（智慧合約）；如果寫的是 Address，通常就是一般錢包。地址大小寫混用是「校驗碼」寫法，用來防輸入錯誤，比對時<strong>不分大小寫</strong>。 |
+| ④ | Source Code | 原始碼徽章 | 綠色徽章 | 代表作者把原始碼上傳到 BscScan 並通過驗證（後面第 7 節會看）。 |
+| ⑤ | Overview／More Info／Multichain Info | 三張資訊卡 | 下一節逐張看 | 這三張卡片是這個地址的「名片」。 |
+
+另外，圖中被標成「不要點」的是 **Buy／Play／Gaming** 三個選單，跟調查無關；被灰色塊遮住的是賭博網站廣告。
+
+## 4　三張資訊卡
+
+<Shot src="images/bscscan/bsc-01b-cards.webp" alt="合約頁的三張資訊卡放大圖，標有 1 到 6 號：BNB Balance、BNB Value、Private Name Tags、Contract Creator、Token Tracker、Multichain Portfolio。" caption="圖 B-2　Overview、More Info、Multichain Info 三張卡（廣告已遮蓋）" />
+
+| 編號 | 欄位英文名 | 中文意思 | 這個合約上看到什麼 | 白話解讀 |
+|---|---|---|---|---|
+| ① | BNB Balance | BNB 餘額 | <strong>0 BNB</strong> | 這個地址裡有多少 BNB。合約是「機器」不是「錢包」，沒有人把錢存進來也很正常；但這也表示它<strong>不是拿來收錢的</strong>。 |
+| ② | BNB Value | BNB 的美元估值 | $0.00 | 把餘額用目前價格換算成美元。 |
+| ③ | Private Name Tags（＋Add） | 私人名稱標籤 | 空白 | 登入帳號後，你可以替地址取自己看得懂的暱稱，<strong>只有你自己看得到</strong>，不是 BscScan 官方標籤，也不代表任何評價。 |
+| ④ | Contract Creator | 合約創建者 | `0x9BC13553…653844509`，「1 yr 303 days ago」 | 誰把這個合約「部署」上鏈，以及多久以前。點進去可以看創建者的頁面（第 11 節）。「1 年 303 天前」是以看頁面當天往回算，約是 2025 年 2 月初。 |
+| ⑤ | Token Tracker | 代幣追蹤 | <strong>BEP-20: BOT250205 (BOT)</strong> | 這個合約同時是一種「代幣」。<Term d="BNB Smart Chain 上的代幣規格，等於以太坊的 ERC-20。符合規格的代幣都有名稱、符號、餘額查詢、轉帳這些固定功能。">BEP-20</Term>是 BSC 上代幣的通用規格，名稱 BOT250205、簡稱 BOT。名稱尾巴的 250205 很像日期 2025/02/05，與建立時間吻合——這只是我們的觀察推測，不是官方說明。 |
+| ⑥ | Multichain Info | 跨鏈資產總覽 | $0（Multichain Portfolio），No addresses found | 同一個地址如果在其他區塊鏈上也有資產，會在這裡加總。這個地址沒有。 |
+
+## 5　分頁列：七個頁籤
+
+<Shot src="images/bscscan/bsc-01c-tabs.webp" alt="合約頁的分頁列，標有 1 到 7 號：Transactions、Token Transfers (BEP-20)、Other Transactions、Contract、Events、Assets、Cards。" caption="圖 B-3　分頁列" />
+
+| 編號 | 欄位英文名 | 中文意思 | 這個合約上看到什麼 | 白話解讀 |
+|---|---|---|---|---|
+| ① | Transactions | 交易 | 藍色＝目前所在頁籤 | 對這個地址發生過的一般交易，下一節細看。 |
+| ② | Token Transfers (BEP-20) | 代幣轉移 | 我們看時是空的（第 8 節） | 這個地址相關的 BEP-20 代幣轉來轉去的紀錄。 |
+| ③ | Other Transactions | 其他交易 | 我們沒有點開 | BscScan 把非一般類型的交易收在這裡（例如合約內部再觸發的「內部交易」）。 |
+| ④ | Contract | 合約 | 旁邊有<strong>綠色勾勾</strong> | 這個頁籤才是看程式的地方；綠勾代表原始碼已驗證。第 7 節會細看。 |
+| ⑤ | Events | 事件 | | 合約執行時對外「廣播的公告」，第 9 節細看。 |
+| ⑥ | Assets | 資產 | 我們沒有點開 | 這個地址持有的代幣等資產。合約本身沒有資產，與調查關係不大。 |
+| ⑦ | Cards（New） | 新功能 | 我們沒有點開 | BscScan 的新功能頁籤，與本次調查無關。 |
+
+## 6　Transactions 交易列表：每一欄在說什麼
+
+<Shot src="images/bscscan/bsc-01d-txlist.webp" alt="交易列表放大圖，標有 1 到 10 號：快速檢視眼睛圖示、Transaction Hash、Action、Block、Age、From、IN 標籤、To、Amount、Txn Fee。" caption="圖 B-4　交易列表（為了版面，列表上方的「Latest 23 from a total of 23 transactions」一行已用白色遮掉，意思是共 23 筆、全部列出）" />
+
+| 編號 | 欄位英文名 | 中文意思 | 這個合約上看到什麼 | 白話解讀 |
+|---|---|---|---|---|
+| ① | （眼睛圖示）Quick View | 快速預覽 | 每一列最左邊 | 點下去會在側邊跳出這筆交易的摘要，不用換頁。 |
+| ② | Transaction Hash | 交易代碼 | 例如 `0x5b28b2aa49…`（被截短） | 每一筆交易獨一無二的「流水號／身分證」，點進去就是交易明細頁。 |
+| ③ | Action（Method） | 這筆交易呼叫了合約的哪個功能 | <strong>全部都是 Mint</strong> | Mint＝鑄造（憑空做出新的代幣）。BscScan 能把一串數字翻成「Mint」，是因為合約公開了 <Term d="Application Binary Interface，合約的說明書。">ABI</Term>，對照見[第 2 章 §2.7](../ch02-blockchain-basics/#abi-calldata)。如果合約沒有驗證，這裡通常只會顯示一串 `0x…` 編號（也就是函式選擇器）。 |
+| ④ | Block | 區塊編號 | 50589091、50241715、47389647… | 這筆交易被寫進帳本的「第幾頁」，數字越大越新。 |
+| ⑤ | Age | 距今多久 | 555 days ago 到 647 days ago | 相對時間（以截圖當天 2026-12-07 計）。點欄位名稱可以切換成實際日期時間（BscScan 的介面功能，我們沒有逐一測試）。 |
+| ⑥ | From | 發送者 | 全是 `0x9BC13553…653844509` | 誰送出這筆交易。<strong>23 筆都是同一個地址</strong>，也就是 Creator。 |
+| ⑦ | IN／OUT 標籤 | 對「你正在看的這個地址」來說，是進來還是出去 | 全是 <strong>IN</strong> | 因為是別人（Creator）來呼叫這個合約，所以對合約來說是 IN。 |
+| ⑧ | To | 被呼叫的對象 | `0x8EaC3198…8AD48A71c`（黃色框） | 黃色框＝就是你正在看的這個地址；前面的小文件圖示代表它是合約。 |
+| ⑨ | Amount | 附帶轉的 BNB 數量 | 全是 <strong>0 BNB</strong> | 這些交易不是在轉帳，而是在「呼叫功能」。 |
+| ⑩ | Txn Fee | 手續費（BNB） | 0.00010047 到 0.00330474 | 寫入帳本要付手續費。最新一筆最便宜，早期有幾筆貴了數十倍。每一筆寫入都公開留紀錄——這正是防守方能追蹤的原因（對照[第 2 章 §2.4](../ch02-blockchain-basics/)）。 |
+
+<Aside type="note" title="估算一下攻擊者的成本">
+以交易明細頁上的美元顯示來看，最新一筆手續費約 0.05 美元；列表中較早的幾筆是 0.002～0.003 BNB 上下，粗估約 1～2 美元（我們沒有逐筆換算當時價格）。GTIG 報告寫的是「每次更新平均約 1.37 美元」，兩者落在同一個量級。意思很簡單：**更換藏在區塊鏈上的內容，只要幾毛到幾美元**。
+</Aside>
+
+## 7　Contract 分頁：這個合約的「說明書與原始設計圖」
+
+### 7.1　驗證狀態與基本資料
+
+<Shot src="images/bscscan/bsc-02-contract-code.webp" alt="Contract 分頁的 Code 子頁，標有 1 到 9 號：子分頁、Source Code Verified Exact Match、合約名稱 MyMintableToken、編譯器版本、Optimization、License、Explorer 與 Outline、程式碼檢視區、無安全稽核。" caption="圖 B-5　Contract → Code" />
+
+| 編號 | 欄位英文名 | 中文意思 | 這個合約上看到什麼 | 白話解讀 |
+|---|---|---|---|---|
+| ① | Code／Read Contract／Write Contract | 三個子分頁：看程式碼／讀取功能／寫入功能 | 目前在 Code | <strong>Write Contract 要連接錢包才能用，不要碰。</strong> |
+| ② | Source Code Verified（Exact Match） | 原始碼已驗證，完全吻合 | 綠色勾＋Exact Match | 作者把原始碼交給 BscScan，BscScan 重新編譯後，結果和鏈上的程式<strong>一模一樣</strong>。就像出版社附上「原稿」並被查證和成品一致。<strong>重點：已驗證不等於安全。</strong>它只代表「公開的原始碼＝鏈上的程式」，攻擊者也可以驗證。 |
+| ③ | Contract Name | 合約名稱 | MyMintableToken | 作者自己取的名字，隨便取都行，所以名字看起來像一般的練習專案（「我的可鑄造代幣」）也不代表什麼。 |
+| ④ | Compiler Version | 編譯器版本 | v0.8.26＋commit.8a97fa7a，旁邊有黃色警告三角形 | 把人寫的程式（Solidity 語言）轉成鏈上程式的工具版本。黃色三角形是 BscScan 的提示，我們沒有點開確認原因。 |
+| ⑤ | Optimization Enabled | 是否開啟最佳化 | No with 200 runs | 一個讓程式「更省手續費」的編譯選項，這裡沒開。屬於工程細節，一般人略過即可。 |
+| ⑥ | License | 授權 | None | 作者上傳時沒有選授權。另外，原始碼開頭有一行寫 MIT，那是裡面引用的 OpenZeppelin 現成函式庫的授權。 |
+| ⑦ | Explorer／Outline | 檔案列表與大綱 | 只有一個檔案 MyMintableToken.sol；大綱有 Context、Ownable、ERC20、MyMintableToken | 第 1 行寫著「Sources flattened with hardhat」，意思是把好幾個檔案<strong>攤平成一個</strong>。<strong>OpenZeppelin</strong> 是業界常用的現成程式零件庫：Context（基礎）、Ownable（只有「主人」能做某些事）、ERC20（標準代幣）。零件本身是正常的；要留意的是作者<strong>自己加的部分</strong>（第 7.3 節看到的 transactionText 與 mint 帶文字）。 |
+| ⑧ | Contract Source Code (Solidity) | 原始碼本體 | 第 1 行 hardhat、第 5 行 Context.sol@v5.2.0 | 給工程師看的。一般人知道「這是設計圖」就夠了。<strong>不要複製出去執行或部署。</strong> |
+| ⑨ | Contract Security Audit | 合約安全稽核 | <strong>No Contract Security Audit Submitted</strong> | 正規專案常會附第三方稽核報告，這個合約沒有提交。這只是「沒提交」，單靠這點不能證明惡意。 |
+
+### 7.2　ABI、位元碼與建構子參數
+
+<Shot src="images/bscscan/bsc-02b-abi-bytecode.webp" alt="Contract 分頁往下捲：標有 1 到 5 號：Contract ABI、Contract Creation Code、Switch to Opcodes View、Deployed Bytecode、Constructor Arguments。" caption="圖 B-6　ABI、Creation Code、Deployed Bytecode、Constructor Arguments" />
+
+| 編號 | 欄位英文名 | 中文意思 | 這個合約上看到什麼 | 白話解讀 |
+|---|---|---|---|---|
+| ① | Contract ABI | 合約的 JSON 說明書 | 開頭可見建構子（建立合約時要填的表）有四個參數：`name`、`symbol`、`_transactionText`（都是文字），以及 `initialOwner`（地址） | ABI 就是「菜單兼說明書」（[第 2 章 §2.7](../ch02-blockchain-basics/#abi-calldata)）。一般代幣只需要名稱和符號；這個合約的建構子<strong>多了一個自訂文字 `_transactionText`</strong>。後面還有一串 ERC20 標準的錯誤類型，是正常零件。 |
+| ② | Contract Creation Code | 建立合約時送出的整包程式 | 一長串 `0x6080604052…` | 像「出廠安裝檔」：包含部署時要執行的設定，以及之後會留在鏈上的程式。 |
+| ③ | Switch to Opcodes View | 切換成機器指令檢視 | | 給逆向工程師看的，一般人略過。 |
+| ④ | Deployed Bytecode | 部署後實際留在鏈上的程式 | 一長串 `0x60806040…`；我們用公開 RPC 查，長度約 5,761 位元組 | 真正「在鏈上跑」的版本。長度是我們自己查的，和講義紀錄一致。 |
+| ⑤ | Constructor Arguments | 建構子參數 | 內含 initialOwner 地址，即 `0x9bc13553…` | 部署時填的「出廠設定表」（ABI 編碼的十六進位）。可以看出<strong>主人（owner）就是 Creator</strong>，和 GTIG 說的擁有者地址一致。 |
+
+### 7.3　Read Contract：唯讀的功能清單
+
+<Shot src="images/bscscan/bsc-03-read-contract.webp" alt="Read Contract 子頁，標有 1 到 8 號：子分頁、Read Contract 標題、Connect Wallet（不要點）、Params、七個標準功能、非標準的 transactionText、NatSpec 說明列、展開箭頭。" caption="圖 B-7　Contract → Read Contract" />
+
+| 編號 | 欄位英文名 | 中文意思 | 這個合約上看到什麼 | 白話解讀 |
+|---|---|---|---|---|
+| ① | Code／Read Contract／Write Contract | 子分頁 | 目前在 Read Contract | 同前。 |
+| ② | Read Contract | 唯讀功能清單 | 共 8 個功能 | 這些功能只是「看」，不會改任何東西，也不用付手續費、不留紀錄。這正是 EtherHiding 所利用的「讀取」（[第 2 章 §2.4](../ch02-blockchain-basics/)）。 |
+| ③ | Connect Wallet | 連接錢包 | 藍色按鈕 | <strong>不要點。</strong>唯讀不需要錢包。 |
+| ④ | Params | 顯示參數標籤 | 開關 | 顯示每個功能需要的輸入名稱（例如 owner、spender）。 |
+| ⑤ | 第 1～7 個功能 | 標準代幣功能 | allowance、balanceOf、decimals、name、owner、symbol、totalSupply | 每個名稱後面括號裡的 `0xdd62ed3e` 等，就是<Term d="函式選擇器：呼叫合約時 calldata 開頭的 4 個位元組，用來指定要執行哪個功能。">函式選擇器</Term>（[§2.7](../ch02-blockchain-basics/#abi-calldata)）。例如 `name()` 是 `0x06fdde03`、`owner()` 是 `0x8da5cb5b`，我們都自己算過，相符。這七個是 ERC-20 標準功能，很常見。 |
+| ⑥ | transactionText `(0xbf6332c3)` | 自訂功能「交易文字」 | 第 8 個，<strong>不在 ERC-20 標準裡</strong> | 作者自己加的功能，名稱直譯就是「交易文字」。一般代幣不需要它，是這個合約的特殊之處。<strong>不要展開查詢</strong>，它會顯示存放的那段文字。 |
+| ⑦ | NatSpec 說明列 | 說明來自原始碼註解 | 「BscScan does not provide any guarantees on its safety or accuracy」 | 白話：這些說明文字是作者寫的，<strong>BscScan 不保證安全或正確</strong>。 |
+| ⑧ | 展開箭頭 | 展開該功能 | | 展開後可以查詢回傳值。本教學用不到，請略過。 |
+
+<Aside type="caution" title="Write Contract 為什麼不要碰？">
+Read 是「看」，Write 是「做」：寫入會要求連接錢包並簽名，可能花你的錢或授權別人動你的資產。調查階段**永遠只看 Read、不碰 Write**。
+</Aside>
+
+## 8　Token Transfers 是空的，代表什麼？
+
+<Shot src="images/bscscan/bsc-05-token-transfers.webp" alt="Token Transfers (BEP-20) 頁籤，標有 1 到 3 號：被選取的頁籤、表頭、沒有符合紀錄的提示。" caption="圖 B-8　Token Transfers (BEP-20) 頁籤：空列表" />
+
+| 編號 | 欄位英文名 | 中文意思 | 這個合約上看到什麼 | 白話解讀 |
+|---|---|---|---|---|
+| ① | Token Transfers (BEP-20) | 代幣轉移頁籤 | 藍色＝目前頁籤 | |
+| ② | 表頭：Transaction Hash／Action／Block／Age／From／To／Amount／Token | 每筆代幣轉移的欄位 | 只有表頭 | 每一列會是「誰轉了多少什麼代幣給誰」。 |
+| ③ | There are no matching entries／Please try again later | 沒有符合的紀錄／請稍後再試 | 空 | <strong>但交易明細頁（第 10 節）明明有一筆 BOT 轉帳。</strong>兩邊對不起來，可能是 BscScan 的資料索引有延遲或暫時性問題，我們不確定原因。 |
+
+教訓：**瀏覽器上看到「空」，不能直接下結論「沒有活動」。** 要用不同頁面（交易明細、Events）互相對照。
+
+## 9　Events 分頁：合約廣播的「公告」
+
+<Shot src="images/bscscan/bsc-04-events.webp" alt="Events 分頁，標有 1 到 12 號：事件暫時不可用的提示、事件數量、欄位標題、MethodID、函式簽名、Minted 事件名稱、amount、text。text 的內容已用灰色塊遮蓋。" caption="圖 B-9　Events：Minted 事件（text 的內容已遮蓋，請勿解碼）" />
+
+<Term d="合約執行時對外廣播的一則紀錄，寫在交易收據上。外部程式可以靠它追蹤「合約剛剛做了什麼」。">事件（Event）</Term>像店家貼出的公告：「某某人剛剛買了某某東西」。它會留在交易收據的紀錄（Logs）裡，讓外部程式與網站可以快速查詢。
+
+| 編號 | 欄位英文名 | 中文意思 | 這個合約上看到什麼 | 白話解讀 |
+|---|---|---|---|---|
+| ① | Latest event logs are temporarily unavailable | 最新事件紀錄暫時無法使用 | 頁面上方的灰色提示 | BscScan 提醒資料可能不完整。我們仍能看到最近一筆。 |
+| ② | Latest 25 Contract Events | 最近 25 筆合約事件 | | 最多列 25 筆。 |
+| ③ | Transaction Hash | 這個事件屬於哪筆交易 | `0x5b28b2aa49…` | 同交易明細頁那一筆。 |
+| ④ | Block | 區塊 | 50589091 | |
+| ⑤ | Age | 距今 | 555 days ago | |
+| ⑥ | Method | 觸發這個事件的功能 | | |
+| ⑦ | Logs | 事件內容 | | |
+| ⑧ | MethodID | 函式選擇器 | `0xd3fc9864` | 就是 calldata 開頭的那 4 個位元組。我們自己用 Keccak-256 算過，它等於 `mint(address,uint256,string)`。 |
+| ⑨ | mint(address,uint256,s…) | 函式簽名（被截短） | | 白話：這個功能叫 mint，需要一個地址、一個數量、一段文字（string）。前兩個是 ERC-20 鑄幣都有的，<strong>第三個「文字」是作者額外加的</strong>。 |
+| ⑩ | Minted (index_topic_1 address to, uint256 amount, string text) | 事件名稱與欄位 | | 事件叫 Minted，有三個欄位：`to`（鑄給誰）、`amount`（數量）、`text`（文字）。「index_topic_1」表示 `to` 被當成可搜尋的索引。 |
+| ⑪ | amount (uint256) | 鑄造數量 | <strong>1</strong> | 只鑄造「1」——最小單位，也就是 0.000000000000000001 個 BOT。幾乎沒有價值，代幣本身顯然不是重點。 |
+| ⑫ | text (string) | 文字欄位 | <strong>一大段看起來像 Base64 的亂碼</strong>（內容已省略） | 每筆 Mint 都帶一大段文字，正是這個合約最可疑的地方。<strong>本站不顯示內容、也不教解碼。</strong>防守方只需要記錄「它存在、長度很長、每次都換」即可。 |
+
+事件下方還有 `0` 那一列（`0xe7cd4ce7…`）：它是事件名稱經 Keccak-256 雜湊後的結果（我們自己算過，等於 `Minted(address,uint256,string)` 的雜湊），可以當作「這種事件」的搜尋用指紋；再下一列 `1: to` 則是被鑄造對象，同樣是 Creator 自己。
+
+## 10　交易明細頁：一張收據，逐欄看
+
+我們挑最新的一筆：
+
+```text
+0x5b28b2aa49bae766099aab7c74956d17c305079d9d3575256d3a72c310079c37
+```
+
+### 10.1　上半部：誰、什麼時候、對誰、付多少
+
+<Shot src="images/bscscan/bsc-06-tx-detail.webp" alt="交易明細頁上半部，標有 1 到 12 號：頁籤、Transaction Action、Transaction Hash、Status、Block 與確認數、Timestamp、From、Interacted With、BEP-20 Tokens Transferred、Value、Transaction Fee、Gas Price。廣告已遮蓋。" caption="圖 B-10　交易明細頁（上半部，廣告已遮蓋）" />
+
+| 編號 | 欄位英文名 | 中文意思 | 這個合約上看到什麼 | 白話解讀 |
+|---|---|---|---|---|
+| ① | Overview／Logs (2)／State | 總覽／事件紀錄／狀態變更 | Logs 後面有 (2) | 這筆交易留下 2 個事件紀錄（一個是代幣轉移，一個是 Minted）。State 頁籤我們沒有使用。 |
+| ② | Transaction Action | BscScan 替你寫的一句話摘要 | `Null: 0x000…000 Transfer 0 BOT to 0x9BC13553…653844509` | 白話：「從 Null 地址轉了 0 個 BOT 給 Creator」。這裡寫 0 是因為數字太小被<strong>四捨五入</strong>，實際是 1 wei（見⑨）。 |
+| ③ | Transaction Hash | 交易代碼 | `0x5b28…9c37` | 這筆交易的唯一編號，也是你可以拿去搜尋、記錄的 IoC。 |
+| ④ | Status | 狀態 | <strong>Success</strong>（成功） | 交易有沒有成功。失敗的交易同樣會留紀錄、同樣要付手續費。 |
+| ⑤ | Block／Block Confirmations | 區塊／確認數 | 50589091；87341762 Block Confirmations | 這筆交易在第 50589091 頁。確認數＝在它之後又疊了多少頁，<strong>越多越不可能被改</strong>。 |
+| ⑥ | Timestamp | 時間戳記 | 555 days ago｜May-30-2025 05:51:11 PM +UTC | UTC 世界協調時間 2025-05-30 17:51:11，換成<strong>台北時間是 2025-05-31 01:51:11</strong>（UTC＋8）。 |
+| ⑦ | From | 發送者 | `0x9BC1355344B54DEDf3E44296916eD15653844509` | 這筆交易是誰簽名送出的＝Creator。 |
+| ⑧ | Interacted With (To) | 被呼叫的對象 | `0x8EaC3198…8AD48A71c`，旁邊有綠色勾勾 | 被呼叫的合約。綠勾＝原始碼已驗證。 |
+| ⑨ | BEP-20 Tokens Transferred | 代幣轉移 | 從 `Null: 0x000…000`，轉給 `0x9BC13553…653844509`，數量 `0.000000000000000001`，代幣 BOT | 「Null 地址（0x000…000）」是慣例上代表「憑空鑄造」的來源；數量是最小單位 <Term d="wei：最小的單位。1 個 BOT 等於 10 的 18 次方個 wei。0.000000000000000001 就是 1 wei。">1 wei</Term>。注意：這個 Null 地址和 [§2.7](../ch02-blockchain-basics/#abi-calldata) 的<strong>燃燒地址 `0x…dEaD` 不同</strong>——前者是「鑄造的來源」，後者是「丟進去就拿不回來」的去處。 |
+| ⑩ | Value | 隨交易轉的 BNB | <strong>0 BNB</strong> | 沒有轉錢。 |
+| ⑪ | Transaction Fee | 手續費 | 0.00010047 BNB（$0.05） | 付給網路的費用。括號的美元是以<strong>目前</strong>價格換算（我們用 0.00010047 × 約 467 反推得到 $0.05）。 |
+| ⑫ | Gas Price | 每單位工作量的單價 | 0.1 Gwei（0.0000000001 BNB） | gas 是「工作量」，這是每單位工作量要付的價錢。手續費＝工作量 × 單價。 |
+
+### 10.2　下半部：Gas、Nonce 與 Input Data
+
+按下「Click to show more」後，會看到更多欄位：
+
+<Shot src="images/bscscan/bsc-06b-tx-more.webp" alt="交易明細頁展開後的下半部，標有 1 到 8 號：BNB Price、Gas Limit 與 Usage、Burnt Fees、Nonce 與 Position In Block、Input Data、View Input As、Decode Input Data、Advanced Filter 與 Write Contract。Input Data 後面的長文字已遮蓋。" caption="圖 B-11　交易明細頁（Click to show more 展開後；長文字已遮蓋）" />
+
+| 編號 | 欄位英文名 | 中文意思 | 這個合約上看到什麼 | 白話解讀 |
+|---|---|---|---|---|
+| ① | BNB Price | 交易當時的 BNB 價格 | $655.24 / BNB | 注意：這是<strong>當時</strong>的價格，和頁面最上方「現在的價格」不同，所以前面⑪的美元數字要看清楚是以哪個價格換算。 |
+| ② | Gas Limit & Usage by Txn | 工作量上限／實際用量 | 1,016,279｜1,004,700（98.86%） | Limit 是送出者願意付的上限，Usage 是實際用掉的。最單純的轉帳只要 [21,000 gas](https://ethereum.org/en/developers/docs/gas/)，這一筆用了約 100 萬，<strong>大約是 48 倍</strong>。為什麼這麼貴，要看合約程式如何處理，我們沒有逐行驗證；但這一筆的輸入資料（⑤）確實帶了約 5.3 KB 的文字，我們用公開 RPC 查過總長為 5,348 位元組。 |
+| ③ | Burnt Fees | 被銷毀的手續費 | 🔥 0.000010047 BNB | 手續費中有一部分會被「銷毀」，從流通中消失。從數字看約是手續費的十分之一。<strong>注意：這裡的「燒」和「燃燒地址」是兩回事。</strong> |
+| ④ | Other Attributes：Nonce／Position In Block | 其他屬性：交易流水號／區塊內順位 | Nonce：25；Position In Block：7 | <Term d="帳戶的交易計數器，每送出一筆就加一。">Nonce</Term> 25＝Creator 在送出這筆之前已經送出過 25 筆（從 0 開始算），見[§2.7](../ch02-blockchain-basics/#abi-calldata)。Position 7＝這筆在該區塊內排第 7 位（從 0 起算）。Creator 的 nonce 比這個合約的 23 筆交易多，代表它也做過別的事（例如部署合約）。 |
+| ⑤ | Input Data | 輸入資料（calldata） | `Function: mint(address to,uint256 amount,string text)`、`MethodID: 0xd3fc9864`、`[0]`～`[4]…` | 這就是 [§2.7](../ch02-blockchain-basics/#abi-calldata) 講的 calldata，BscScan 依 ABI 幫你切開：<br/>`[0]`＝to，也就是 Creator 的地址；<br/>`[1]`＝amount，值是 1；<br/>`[2]`＝`0x60`，指出文字從哪裡開始；<br/>`[3]`＝文字的長度，十六進位 `1460`（＝十進位 5,216 位元組）；<br/>`[4]` 以後＝文字本身（已遮蓋）。 |
+| ⑥ | View Input As | 切換輸入資料的顯示方式 | 下拉選單 | 可以換成別的格式顯示。本教學用不到，請略過（尤其不要為了「看懂」而切換）。 |
+| ⑦ | Decode Input Data | 解碼輸入資料 | 按鈕 | BscScan 的解碼功能。本頁已經切好了，不需要再按。 |
+| ⑧ | Advanced Filter／Write Contract | 進階篩選／寫入合約 | 按鈕 | <strong>Write Contract 不要點。</strong> |
+
+這一頁最值得記住的是：**輸入資料裡最長的那一塊不是金額、也不是地址，而是文字**。
+
+## 11　Creator 地址頁：看誰在操作
+
+點合約頁的 Creator 地址，會進到這個地址的頁面：
+
+<Shot src="images/bscscan/bsc-07-creator.webp" alt="Creator 地址頁，標有 1 到 10 號：標題 Address、BNB Balance、Token Holdings、Transactions Sent、Funded By、交易總數、Action 欄、OUT 標籤、To 欄的 Null 0x000 dEaD、Amount。廣告與 Buy/Play/Gaming 已遮蓋。" caption="圖 B-12　Creator 地址頁（廣告已遮蓋）" />
+
+| 編號 | 欄位英文名 | 中文意思 | 這個地址上看到什麼 | 白話解讀 |
+|---|---|---|---|---|
+| ① | Address | 地址（標題） | 標題寫 <strong>Address</strong> 而不是 Contract | 這是一般錢包，專有名詞叫 <Term d="Externally Owned Account，外部帳戶：由私鑰控制的一般錢包，可以主動送出交易。相對的是由程式碼控制的合約帳戶。">EOA</Term>（外部帳戶），由持有私鑰的人操作。（我們也用 RPC 查過，這個地址上沒有程式碼，確認是 EOA。）對照合約頁的標題是 Contract。 |
+| ② | BNB Balance | BNB 餘額 | 約 0.0109 BNB（$5.10） | 只留一點零錢，剛好夠付手續費。 |
+| ③ | Token Holdings | 持有的代幣 | >$0.00（>101 Tokens） | 持有超過 101 種代幣，但總價值幾乎是 0。這種情況常見於別人亂空投的垃圾代幣，我們沒有逐一檢查。 |
+| ④ | Transactions Sent：Latest／First | 送出交易：最近一次／第一次 | Latest：12 days ago；First：1 yr 303 days ago | 最近一次在截圖前 12 天（約 2026-11-25），代表這個錢包<strong>仍然活躍</strong>。 |
+| ⑤ | Funded By | 資金來源 | `0x37648d37…b3E6b3a0f`，「1 yr 303 days ago」 | 這個錢包第一筆 BNB 是誰給的。<strong>追查的線索</strong>：可以再往上查資助者。時間跟第一次送出交易同時。 |
+| ⑥ | Latest 25 from a total of 358 transactions | 最近 25 筆，共 358 筆 | 358 | 這個錢包共有 358 筆交易（包含收進來和送出去的）。 |
+| ⑦ | Action | 動作 | Transfer* | 這些是轉帳類交易。 |
+| ⑧ | OUT | 送出 | 黃色 OUT 標籤 | 這些交易都是這個地址「送出去」的。 |
+| ⑨ | To | 對象 | <strong>Null: 0x000…dEaD</strong> | 近期交易大多是送往<strong>燃燒地址</strong>（[§2.7](../ch02-blockchain-basics/#abi-calldata)）。 |
+| ⑩ | Amount | 數量 | 0 BNB | 寄的是「空信封」，沒有錢。 |
+
+這個畫面像什麼？像一個人每隔幾天就寄一封**空白信封**到一個沒人有鑰匙的信箱——信封裡沒有錢，但**信封上可能夾了資料（calldata）**。GTIG 在同一份報告中描述，UNC5342 會把後續階段放在「送往燃燒地址的以太坊交易的 calldata」裡。需要特別說明：GTIG 描述的是以太坊主網，這裡看到的是 BSC 地址頁；**我們沒有點開這些交易看它們帶了什麼，所以不能斷定內容**，只能說模式與報告描述的手法相似。
+
+## 12　這個合約哪裡可疑？
+
+把前面看到的線索集中起來。每一條單獨看都可能有正常解釋，**但湊在一起，就是一份不尋常的樣貌**：
+
+| 觀察到的特徵 | 在哪裡看到 | 為什麼值得留意 |
+|---|---|---|
+| **每筆 Mint 都帶一大段文字** | Events 的 `text`、Input Data 的 `[4]` 之後 | 正常的鑄幣只需要「給誰、多少」。額外塞 5 KB 左右的文字，不像一般代幣的用法。 |
+| **amount 只有 1 wei** | Events 的 amount、交易明細的 BEP-20 Tokens Transferred | 代幣幾乎不值錢，鑄造本身不是目的。 |
+| **自訂 `transactionText` 與 `mint` 的文字參數** | Read Contract 第 8 項、ABI 與建構子參數 | 偏離 ERC-20 標準，是作者特別加的。 |
+| **餘額 0、也沒有轉帳** | 合約頁 BNB Balance；Value 0 BNB | 合約不收錢，不像一般專案。 |
+| **全由同一個地址操作** | 交易列表 From 欄，23 筆都是 Creator | 沒有任何其他使用者；也就是自己對自己鑄幣。 |
+| **單筆 gas 用量偏高** | 交易明細的 Gas Limit & Usage（約 100 萬，約 21,000 的 48 倍） | 原因我們沒有逐行驗證，但配合帶大量文字，是值得追查的訊號。 |
+| **沒有稽核、沒有標籤** | Contract Security Audit：未提交；頁面無警告 | <strong>沒有警告不等於安全</strong>——本合約就是例子。 |
+| **名稱看起來很普通** | MyMintableToken、BOT250205 | 攻擊者會讓名字看起來像一般練習專案。 |
+| **建立者還在把 0 BNB 送去燃燒地址** | Creator 地址頁 | 與 GTIG 描述的「送往燃燒地址的交易夾帶資料」相似（見第 11 節說明）。 |
+
+<Aside type="caution" title="請不要自己亂下結論">
+單看畫面，我們只能說「**可疑**」。我們敢在本站稱它是攻擊者合約，是因為 **GTIG 的公開報告點名了這個地址**。你將來看到別的地址，如果只有畫面特徵，請用「可疑、需要進一步調查」來描述，不要直接指控。
+</Aside>
+
+## 13　防守方可以拿這些資訊做什麼？
+
+1. **記錄 IoC（入侵指標）**：把合約地址、Creator 地址、Funded By 地址、後續 Creator 發出的交易代碼記下來。地址不分大小寫，比對前先統一成小寫。`0xd3fc9864`（`mint` 的選擇器）和 `Minted` 事件的指紋 `0xe7cd4ce7…`可以當**輔助線索**，不要當唯一條件，因為作者可以改。精選 IoC 清單見[附錄 C](../appendix/iocs/)。
+2. **用 Creator 擴大線索**：Creator 的交易列表裡，可能有它部署的其他合約、送往燃燒地址的交易、資助者，這些都可以用來找出同一個操作者的更多基礎設施（[第 9 章](../ch09-hands-on/) 也講過「追錢包可以找到更多合約」）。
+3. **設定監控與封鎖**：UNC5342 這條手法常透過第三方資料服務（GTIG 列舉了 Binplorer 等）去讀區塊鏈，不一定直連 BSC。可以在 DNS、代理伺服器、EDR 紀錄裡找：非瀏覽器程式（尤其是從暫存目錄或專案資料夾啟動的 `node`）對區塊瀏覽器、資料 API 的請求，並在確認不影響業務後封鎖。做法見[附錄 B](../appendix/hunting/)。
+4. **通報**：通知你所屬的資安團隊或威脅情資分享窗口；也可以向區塊瀏覽器業者回報可疑地址（需要登入帳號，我們沒有實際測試回報流程）。回報後別忘了：區塊鏈上的東西刪不掉，**頁面上出現標籤也不會讓程式讀不到它**（[第 9 章](../ch09-hands-on/)）。
+5. **持續觀察**：Creator 到截圖前 12 天還在活動，代表這個操作者還在用。定期查這個地址有沒有新的交易，是便宜又有效的做法。
+6. **別被「已驗證」「沒標籤」騙了**：這兩個畫面特徵都不能當成放行依據。
+
+## 14　小測驗
+
+<Quiz title="BscScan 合約頁小測驗" questions={[
+  { q: '合約頁面最上方的標題寫的是「Contract」而不是「Address」，代表什麼？', options: ['這個地址已經被 BscScan 列為惡意', '這個地址上有程式碼，是一個智慧合約', '這個地址的餘額是 0', '這個地址是由 BscScan 官方建立的'], answer: 1, explain: '標題寫 Contract 代表地址上有程式碼；寫 Address 通常是一般錢包（EOA）。和是否惡意無關。' },
+  { q: 'Contract 分頁顯示「Source Code Verified（Exact Match）」，表示什麼？', options: ['合約經過安全檢查，可以放心使用', '公開的原始碼和鏈上的程式完全一致，但不代表安全', '合約已經被官方認證', '合約沒有任何漏洞'], answer: 1, explain: '驗證只保證「原始碼＝鏈上程式」，攻擊者同樣可以驗證自己的合約。' },
+  { q: '這筆交易的 Value 是 0 BNB，為什麼 Transaction Fee 卻不是 0？', options: ['BscScan 顯示錯誤', '因為寫入帳本要付手續費，不論有沒有轉錢', '因為合約收了一筆保證金', '因為交易失敗了'], answer: 1, explain: '手續費是付給網路的運算費用；呼叫合約功能就算沒有轉錢，也要付。' },
+  { q: '在 BscScan 合約頁上做調查時，下列哪些動作「不應該」做？（複選）', options: ['點 Connect Wallet 連接錢包', '使用 Write Contract', '查看交易列表的 From 欄', '複製 Events 裡的長文字貼到終端機執行'], answer: [0, 1, 3], explain: '只看不碰：不連錢包、不用 Write Contract、不複製解碼或執行任何文字。看 From 欄是安全的唯讀觀察。' },
+  { q: '下列哪些是這個合約「看起來可疑」的特徵？（複選）', options: ['每筆 Mint 都帶一大段文字', 'amount 只有 1 wei', '頁面沒有 BscScan 的警告，所以一定安全', '23 筆交易全由同一個地址發出'], answer: [0, 1, 3], explain: '沒有警告不等於安全；前面三個是畫面上能觀察到的可疑特徵。真正認定惡意要靠公開報告，例如 GTIG。' },
+]} />
+
+<TermCards items={[
+  { t: 'BscScan', d: 'BSC 的區塊瀏覽器，可查合約、交易、地址的公開紀錄。' },
+  { t: 'Contract Creator', d: '把合約部署上鏈的那個地址，是追查操作者的起點。' },
+  { t: 'Mint（鑄造）', d: '憑空做出新的代幣。本案例的 Mint 是掩護，真正的重點是夾帶的文字。' },
+  { t: 'Input Data', d: '交易附帶的資料，也就是 calldata，前 4 個位元組是函式選擇器。' },
+  { t: 'Event（事件）', d: '合約執行時對外廣播的紀錄，可在 Events 分頁看到。' },
+  { t: 'EOA', d: '外部帳戶，由私鑰控制的一般錢包；合約地址則由程式碼控制。' },
+  { t: 'Funded By', d: '這個錢包第一筆資金來源，用來往上追查。' },
+  { t: 'Gas Limit／Usage', d: '送出者願付的工作量上限／實際用掉的工作量。' },
+]} />
+
+<Takeaways items={[
+  '區塊瀏覽器只負責「公開」，不負責「把關」：已驗證、沒標籤都不代表安全。',
+  '看合約頁的順序：頂部與資訊卡 → 交易列表 → Contract → Events → 交易明細 → Creator 地址頁。',
+  '這個合約的可疑處在於：每筆 Mint 都夾帶大量文字、數量只有 1 wei、全由同一個地址操作；但真正認定惡意是靠 GTIG 的公開報告。',
+  '調查時永遠只看、不連錢包、不用 Write Contract、不複製或解碼任何文字。',
+]} />
+
+<Sources items={[
+  { title: 'Google Cloud 威脅情報部落格：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding', note: '本合約與擁有者地址的歸屬、更新次數、燃燒地址手法' },
+  { title: 'BscScan 合約頁（僅供對照查看，請遵守本篇安全守則；頁面含賭博廣告，請勿點擊）', url: 'https://bscscan.com/address/0x8eac3198dd72f3e07108c4c7cff43108ad48a71c', note: '本篇截圖來源，截圖時間 2026-12-07（台北時間）' },
+  { title: 'ethereum.org：Gas and fees', url: 'https://ethereum.org/en/developers/docs/gas/', note: '單純轉帳為 21,000 gas' },
+  { title: 'ethereum.org：Ethereum accounts', url: 'https://ethereum.org/en/developers/docs/accounts/', note: 'EOA 與合約帳戶的差別' },
+  { title: '我們自己的唯讀驗證', note: '函式選擇器與事件指紋以 Keccak-256 在本機計算；交易的 nonce、gas、區塊時間、輸入資料長度與 Creator 為 EOA，以公開 BSC RPC 唯讀查詢確認，內容皆未解碼。' },
+  { title: 'SoL 課程講義（未公開）：labs/cases/03 UNC5342 案例', note: '更新交易與位元碼長度的對照紀錄' },
+]} />

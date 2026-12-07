@@ -42,6 +42,7 @@ export default defineConfig({
         { label: '防禦與練習', items: [
           { label: '第 8 章　怎麼防？', slug: 'ch08-defense' },
           { label: '第 9 章　安全動手體驗', slug: 'ch09-hands-on' },
+          { label: '實戰：怎麼看 BscScan 合約頁', slug: 'bscscan-guide' },
           { label: '第 10 章　總複習', slug: 'ch10-review' },
         ]},
         { label: '進階附錄（資安人員）', collapsed: true, items: [
