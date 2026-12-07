@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-labelledby="t d" font-family="Noto Sans TC, Noto Sans CJK TC, PingFang TC, Microsoft JhengHei, sans-serif">
+  <title id="t">示意圖：ClickFix 假驗證畫面與你被要求做的三個動作</title>
+  <desc id="d">本站自繪的示意圖，不是真實畫面。左邊是一張假的人機驗證卡片，顯示「驗證失敗：網路錯誤」與一組驗證編號，並指示三個步驟：按 Win 加 R、按 Ctrl 加 V、按 Enter。右邊是 Windows 的執行視窗，輸入框裡貼上的是被移除內容的指令。紅色標註說明：真正的驗證不會要你開執行視窗；你貼上的是網頁偷偷放進剪貼簿的內容，看不懂就不要按 Enter。</desc>
+  <rect width="900" height="600" fill="#fff"/>
+  <rect x="20" y="10" width="300" height="30" rx="6" fill="#fef3c7" stroke="#b45309"/>
+  <text x="170" y="31" text-anchor="middle" font-size="16" font-weight="700" fill="#92400e">示意圖／詐騙畫面範例（本站自繪）</text>
+  <!-- verification card -->
+  <rect x="30" y="60" width="420" height="440" rx="12" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+  <text x="50" y="92" font-size="17" font-weight="700" fill="#0f172a">請先驗證你是真人</text>
+  <rect x="50" y="108" width="380" height="58" rx="6" fill="#fff" stroke="#94a3b8"/>
+  <rect x="66" y="126" width="22" height="22" rx="3" fill="#fff" stroke="#334155" stroke-width="2"/>
+  <path d="M70 137 L77 144 L85 130" stroke="#16a34a" stroke-width="3" fill="none"/>
+  <text x="100" y="143" font-size="15" fill="#0f172a">我不是機器人</text>
+  <rect x="50" y="182" width="380" height="64" rx="6" fill="#fee2e2" stroke="#b91c1c"/>
+  <text x="62" y="206" font-size="15" font-weight="700" fill="#b91c1c">驗證失敗：網路錯誤</text>
+  <text x="62" y="230" font-size="13" fill="#7f1d1d">請依下列步驟手動完成驗證（驗證編號：000000）</text>
+  <g font-size="15" fill="#0f172a">
+    <circle cx="68" cy="278" r="13" fill="#0e7490"/><text x="68" y="284" text-anchor="middle" font-size="14" fill="#fff" font-weight="700">1</text>
+    <text x="92" y="284">按下鍵盤 <tspan font-weight="700">Win ＋ R</tspan>（打開「執行」）</text>
+    <circle cx="68" cy="324" r="13" fill="#0e7490"/><text x="68" y="330" text-anchor="middle" font-size="14" fill="#fff" font-weight="700">2</text>
+    <text x="92" y="330">按下 <tspan font-weight="700">Ctrl ＋ V</tspan>（貼上）</text>
+    <circle cx="68" cy="370" r="13" fill="#0e7490"/><text x="68" y="376" text-anchor="middle" font-size="14" fill="#fff" font-weight="700">3</text>
+    <text x="92" y="376">按下 <tspan font-weight="700">Enter</tspan>（完成驗證）</text>
+  </g>
+  <rect x="50" y="410" width="380" height="64" rx="6" fill="#fff" stroke="#cbd5e1" stroke-dasharray="5 4"/>
+  <text x="240" y="436" text-anchor="middle" font-size="13" fill="#475569">你看不到的事：按下「我不是機器人」時，</text>
+  <text x="240" y="456" text-anchor="middle" font-size="13" fill="#475569">網頁已把一段指令偷偷寫進你的剪貼簿。</text>
+  <!-- Run window -->
+  <rect x="490" y="150" width="380" height="170" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
+  <rect x="490" y="150" width="380" height="28" rx="8" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+  <text x="506" y="170" font-size="14" fill="#0f172a">執行</text>
+  <text x="506" y="204" font-size="13" fill="#334155">輸入程式、資料夾、文件或網際網路資源的名稱，</text>
+  <text x="506" y="222" font-size="13" fill="#334155">Windows 會自動開啟。</text>
+  <text x="506" y="252" font-size="13" fill="#0f172a">開啟(O)：</text>
+  <rect x="566" y="238" width="290" height="24" fill="#fff" stroke="#64748b"/>
+  <text x="572" y="255" font-size="12" fill="#0f172a" font-family="monospace">powershell -w hidden ... [已移除]</text>
+  <rect x="656" y="282" width="60" height="26" rx="4" fill="#e2e8f0" stroke="#64748b"/><text x="686" y="300" text-anchor="middle" font-size="13">確定</text>
+  <rect x="726" y="282" width="60" height="26" rx="4" fill="#e2e8f0" stroke="#64748b"/><text x="756" y="300" text-anchor="middle" font-size="13">取消</text>
+  <!-- callouts -->
+  <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker></defs>
+  <path d="M452 324 C470 324 470 250 486 250" stroke="#334155" stroke-width="2.5" fill="none" marker-end="url(#ar)"/>
+  <text x="500" y="108" font-size="15" font-weight="700" fill="#b91c1c">紅旗 ①</text>
+  <text x="500" y="128" font-size="13" fill="#0f172a">任何真正的人機驗證，</text>
+  <text x="500" y="146" font-size="13" fill="#0f172a">都不會叫你打開「執行」視窗。</text>
+  <text x="500" y="372" font-size="15" font-weight="700" fill="#b91c1c">紅旗 ②</text>
+  <text x="500" y="392" font-size="13" fill="#0f172a">你貼上的不是你複製的東西，</text>
+  <text x="500" y="410" font-size="13" fill="#0f172a">而是網頁偷偷放進去的指令。</text>
+  <text x="500" y="440" font-size="15" font-weight="700" fill="#b91c1c">紅旗 ③</text>
+  <text x="500" y="460" font-size="13" fill="#0f172a">看不懂的指令就不要按 Enter，</text>
+  <text x="500" y="478" font-size="13" fill="#0f172a">直接關掉網頁。</text>
+  <text x="450" y="560" text-anchor="middle" font-size="13" fill="#475569">畫面為示意；指令內容已刻意移除，驗證編號為假數字。步驟依 Microsoft、Sekoia、Proofpoint 對 ClickFix 的描述繪製。</text>
+</svg>

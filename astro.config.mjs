@@ -36,6 +36,7 @@ export default defineConfig({
         { label: '攻擊怎麼運作', items: [
           { label: '第 4 章　EtherHiding 原理', slug: 'ch04-etherhiding' },
           { label: '第 5 章　騙你動手的三種誘餌', slug: 'ch05-lures' },
+          { label: '補充：ClearFake／ClickFix／CLEARSHORT 詳解', slug: 'clearfake-clickfix' },
         ]},
         { label: '真實世界', items: [
           { label: '第 6 章　真實案例', slug: 'ch06-cases' },
