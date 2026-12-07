@@ -69,6 +69,8 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 讀取用的是一種叫 <Term d="以太坊相容區塊鏈上的一種「只讀查詢」：模擬執行合約的函式並回傳結果，但不產生交易、不付手續費、帳本上不留紀錄。">`eth_call`</Term> 的查詢。Guardio Labs 寫道：`eth_call` 是唯讀、免費的操作，原本是設計來模擬合約執行或讀資料的，**甚至不會被記錄在區塊鏈上**。Google GTIG 也強調，這讓取得惡意內容「既隱密又不用付手續費」。
 
+想看請求與回應的每個欄位、用 curl 實際讀取一個正常代幣合約，以及它和「送出交易」差在哪，請看[補充：eth_call 詳解與使用](../eth-call/)。
+
 ## 2.5　RPC：連到帳本的服務窗口
 
 一般人的電腦不會自己存一整份區塊鏈。要讀資料，程式會去找 <Term d="Remote Procedure Call，遠端程序呼叫。在區塊鏈的情境裡，指「幫你查區塊鏈資料的公開服務窗口」，例如幣安、Infura、Ankr 提供的網址。">RPC 節點</Term>，像是去銀行櫃檯請行員幫你查帳。
@@ -113,7 +115,7 @@ transfer(address,uint256)
 
 ### calldata：寫好的點餐單
 
-<Term d="呼叫合約時附帶送出的資料。對交易來說，就是 input data 這個欄位；對 eth_call 來說，就是請求裡的 data 欄位。通常前 4 個位元組是選擇器，後面是依 ABI 編碼的參數。">calldata</Term>就是那張點餐單。ethereum.org 寫道：合約會依照 ABI 解讀這段資料；**前 4 個位元組指定要呼叫哪個功能，其餘是依 ABI 編碼的參數**。
+<Term d="呼叫合約時附帶送出的資料。對交易來說，就是 input data 這個欄位；對 eth_call 來說，就是請求裡的 data 欄位。通常前 4 個位元組是選擇器，後面是依 ABI 編碼的參數。">calldata</Term>就是那張點餐單。ethereum.org 寫道：合約會依照 ABI 解讀這段資料；**前 4 個位元組指定要呼叫哪個功能，其餘是依 ABI 編碼的參數**。完整的 `eth_call` 請求／回應示範見[補充頁](../eth-call/)。
 
 <Figure src="diagrams/ch02-calldata.svg" alt="左邊是 ABI，比喻成合約的說明書或菜單，例如 transfer(address, uint256)。箭頭標註把函式簽名做 keccak256、取前 4 個位元組。右邊是一筆 eth_call 的 calldata，像點餐單，分成選擇器 0xa9059cbb 與依 ABI 編碼的參數兩塊。" caption="圖 2-3　ABI 對照 calldata：選擇器加上參數" source="ethereum.org《Transactions》；Solidity Contract ABI Specification" />
 

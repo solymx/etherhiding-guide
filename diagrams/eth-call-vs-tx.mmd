@@ -1,0 +1,17 @@
+sequenceDiagram
+  autonumber
+  participant P as 你的程式或網頁
+  participant R as 公開 RPC 節點
+  participant S as 節點本機的合約狀態
+
+  Note over P,S: eth_call：只問不寫
+  P->>R: POST JSON-RPC eth_call<br/>不必簽名、不必付費
+  R->>S: 在本機模擬執行合約函式
+  S-->>R: 回傳目前的資料
+  R-->>P: result<br/>不上鏈、帳本不留這次讀取
+
+  Note over P,S: 對比：送出交易
+  P->>P: 用私鑰簽名
+  P->>R: eth_sendRawTransaction
+  R->>R: 交易進入區塊、要付 gas
+  R-->>P: 交易雜湊<br/>帳本上人人可查

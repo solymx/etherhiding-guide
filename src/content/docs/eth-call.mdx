@@ -1,0 +1,309 @@
+---
+title: 補充　eth_call 詳解與使用
+description: 用白話與真實 curl 輸出，講解 eth_call 是什麼、請求與回應的每個欄位、怎麼查詢正常代幣合約，以及為什麼 EtherHiding 會用它、防守時該看什麼。
+---
+
+import TLDR from '../../components/TLDR.astro';
+import Analogy from '../../components/Analogy.astro';
+import Figure from '../../components/Figure.astro';
+import Term from '../../components/Term.astro';
+import TermCards from '../../components/TermCards.astro';
+import Takeaways from '../../components/Takeaways.astro';
+import Quiz from '../../components/Quiz.astro';
+import Sources from '../../components/Sources.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<TLDR items={[
+  '<code>eth_call</code> 是 JSON-RPC 的「只問不寫」：節點在<strong>本機模擬</strong>執行合約，<strong>不上鏈、不花 gas、不用私鑰、帳本不留這次讀取</strong>。',
+  '請求裡最重要的是 <code>to</code>（問哪一個合約）和 <code>data</code>／<code>input</code>（<a href="../ch02-blockchain-basics/#abi-calldata">選擇器加上參數</a>）。',
+  '本頁用 BSC 官方公開 RPC，實際讀取 <strong>WBNB</strong> 這個正常代幣合約的名稱與小數位；<strong>不會</strong>對任何惡意合約發查詢。',
+]} />
+
+<Analogy title="打電話問餘額，不是到櫃台匯款">
+`eth_call` 像你**打電話問銀行**：「我帳戶現在餘額多少？」銀行職員在系統裡看一眼再告訴你。這通電話**不會在存摺印出一筆「查詢」紀錄**，也不用在單據上簽名。
+
+相對地，送出一筆交易（`eth_sendRawTransaction`）像**親自到櫃台辦匯款**：要簽名、要付手續費，而且會在存摺上留下人人可查的紀錄。
+</Analogy>
+
+<Figure src="diagrams/eth-call-vs-tx.svg" alt="序列圖上半段是 eth_call：程式把 JSON-RPC 請求交給公開 RPC，節點在本機模擬執行並回傳資料，不上鏈也不留讀取紀錄。下半段對比送出交易：先用私鑰簽名，再呼叫 eth_sendRawTransaction，交易進入區塊、要付 gas，帳本上留下交易雜湊。" caption="圖　eth_call 與送出交易的差別" source="ethereum.org JSON-RPC 文件對 eth_call、eth_sendRawTransaction 的說明" />
+
+<Aside type="danger" title="本頁的安全範圍">
+只示範讀取**公開、正常的代幣合約**。請不要對來路不明、或報告中出現的惡意合約發 `eth_call`，也不要把回傳值貼到終端機、PowerShell 或瀏覽器主控台執行。本站不提供把惡意內容還原成可執行程式的步驟。
+</Aside>
+
+## 它是什麼？
+
+<Term d="在以太坊相容鏈上，對合約做「只讀模擬執行」的 JSON-RPC 方法：立刻在你連上的那台節點裡跑函式並回傳結果，但不會因此產生一筆交易。">eth_call</Term>是以太坊 JSON-RPC 的一個方法。ethereum.org 的定義是：
+
+> 立刻執行一次訊息呼叫，**不會在區塊鏈上建立交易**。常用來執行只讀的合約函式，例如 ERC-20 的 `balanceOf`。
+
+重點可以拆成四句：
+
+1. **在節點本地模擬**：真正做事的是你連上的那台 RPC 節點，它依照目前（或你指定的那個區塊）的合約狀態，把函式跑一遍。
+2. **不上鏈、不花 gas**：文件寫明 `eth_call` 本身不消耗 gas；你也不用付手續費。
+3. **不需要私鑰**：只是提問，不必簽名。
+4. **不留交易紀錄**：區塊瀏覽器上看不到「誰讀過」。這就是第 2 章說的「寫入公開、讀取幾乎無痕」。
+
+它走的通道是 <Term d="一種讓程式用 JSON 文字向遠端服務提問、並取得 JSON 回答的約定。區塊鏈的公開 RPC 大多使用 JSON-RPC 2.0。">JSON-RPC</Term>：你用 HTTP POST 送出一份 JSON，節點用 JSON 回答。
+
+### 和幾個容易搞混的方法差在哪？
+
+| | `eth_call` | `eth_estimateGas` | `eth_sendTransaction` | `eth_sendRawTransaction` |
+|---|---|---|---|---|
+| 做什麼 | 在節點本機模擬執行，把函式的回傳值給你 | 同樣是模擬，但只估「如果真的送出，大概要花多少 gas」 | 請**節點**用它上面已解鎖的帳戶幫你簽名並送出交易 | 送出一筆**你已經簽好名**的交易 |
+| 會上鏈嗎 | 否 | 否 | 是 | 是 |
+| 要付 gas 嗎 | 否 | 否 | 是 | 是 |
+| 要私鑰嗎 | 否 | 否 | 節點上要有已解鎖的帳戶（瀏覽器錢包很少這樣用） | 要，你必須先在本機簽好 |
+| 帳本會留紀錄嗎 | 不會 | 不會 | 會（交易雜湊） | 會（交易雜湊） |
+| 典型用途 | 讀名稱、查餘額、看合約現在存了什麼 | 送交易前先估手續費 | 較少見於一般網頁錢包 | 錢包送出交易時最常見的方法 |
+
+依據都是 ethereum.org 的 JSON-RPC 說明：`eth_call`「不會在區塊鏈上建立交易」；`eth_estimateGas`「交易不會被加入區塊鏈」；`eth_sendTransaction` 會建立並簽名交易；`eth_sendRawTransaction` 則是提交「已簽名」的交易資料。
+
+## 請求與回應：每個欄位是什麼？
+
+一份典型的請求長這樣（欄位名先記著，下一節會用真實回應對照）：
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "eth_call",
+  "params": [
+    {
+      "to": "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+      "data": "0x06fdde03"
+    },
+    "latest"
+  ]
+}
+```
+
+### 信封：jsonrpc、id、method
+
+這些是 JSON-RPC 2.0 的共通欄位（見 [JSON-RPC 2.0 規格](https://www.jsonrpc.org/specification)）：
+
+- **jsonrpc**：協定版本，固定填 `"2.0"`。
+- **id**：你自己編的編號，回應會把同一個數字帶回來，方便一次問很多題時對得上。
+- **method**：這裡是 `"eth_call"`。
+
+### params[0]：這次要模擬的呼叫
+
+ethereum.org 把第一個參數叫做「交易呼叫物件」，常用欄位如下：
+
+| 欄位 | 要不要填 | 意思 |
+|---|---|---|
+| `to` | 要 | 問哪一個合約的地址 |
+| `data` 或 `input` | 讀函式時幾乎都要 | 這次的 calldata：通常是[函式選擇器加上參數](../ch02-blockchain-basics/#abi-calldata) |
+| `from` | 可省略 | 模擬「從這個地址發出」。仍然不會上鏈，只是讓合約看到的 `msg.sender` 不一樣 |
+| `gas` | 可省略 | 這次模擬允許用掉的 gas 上限。文件寫 `eth_call` 不消耗 gas，但有些執行仍可能需要這個參數 |
+| `gasPrice` | 可省略 | 模擬用的每單位 gas 價格；單純讀資料通常不用填 |
+| `value` | 可省略 | 模擬這次呼叫附帶多少原生幣（在 BSC 上是 BNB）；讀資料通常填 0 或不填 |
+
+關於 `data` 和 `input`：ethereum.org 的欄位名稱寫的是 `input`（並指向 Solidity 的 ABI 規格）。實務上很多範例與偵測規則寫的是 `data`。本站在 BSC 官方公開 RPC 上兩種都試過，都能得到相同結果。寫偵測規則時建議兩種都納入。
+
+`data`／`input` 的格式就是第 2 章 §2.7 說的那張「點餐單」：前 4 個位元組是選擇器，後面是依 ABI 編碼的參數。例如 `name()` 沒有參數，所以 `data` 只剩選擇器 `0x06fdde03`。
+
+### params[1]：問的是哪一個區塊的狀態
+
+第二個參數是<Term d="告訴節點「用哪一個時間點的帳本快照來模擬」。可以是 latest、pending、earliest、safe、finalized，或十六進位的區塊高度。">區塊參數</Term>（ethereum.org 稱為 block parameter）：
+
+- `"latest"`：目前最新被提出的區塊（最常用）
+- `"pending"`：含尚未打包的交易之狀態
+- `"earliest"`：創世區塊
+- `"safe"`、`"finalized"`：較穩、較不容易被重組的區塊
+- 十六進位區塊號，例如 `"0x1"` 代表第 1 個區塊
+
+若你指定一個**很舊**的區塊，一般的全節點可能已經把舊的狀態修剪掉了。ethereum.org 對 <Term d="會保存區塊鏈上每一個歷史狀態快照的節點。一般全節點為了省空間，只保留最近的狀態。">archive node（歸檔節點）</Term> 的說明是：全節點會跟上「現在」的狀態，但通常只快取最近一小段狀態（該文舉例約最近 128 個區塊），更早的狀態可能已被丟掉；要穩定查很久以前某個區塊的合約內容，需要歸檔節點。公開 RPC 多半不是歸檔節點，稍後實測會看到實際的錯誤訊息。
+
+### 回應：result 或 error
+
+成功時，回應大致是：
+
+```json
+{ "jsonrpc": "2.0", "id": 2, "result": "0x……" }
+```
+
+`result` 是合約函式的**回傳值**，已經依 ABI 編碼成十六進位字串。它不是「人類一看就懂的文字」，下一節會用真實的 `name()` 示範怎麼拆。
+
+失敗時，不會有可用的 `result`，而是 `error`。常見情況包括：模擬執行時合約 `revert`（執行被中止）、或節點根本沒有你要的歷史狀態。錯誤物件的 `code`、`message` 用詞會隨節點軟體而異，下面只貼本站實測到的原文，不把某一個代碼說成全行業標準。
+
+## 實際使用：用 curl 讀 BSC 上的 WBNB
+
+本節全部在本機實測。時間為 **2026 年 12 月 7 日 17:30:55（台北時間）**。
+
+- RPC：BNB Chain 文件列出的主網端點 `https://bsc-dataseed.bnbchain.org`（ChainID 56）
+- 合約：WBNB（Wrapped BNB）`0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c`（PancakeSwap Extended 代幣清單，chainId 56；並以本次 `name()`／`symbol()` 回傳值交叉確認）
+- 當時鏈上最新區塊：`eth_blockNumber` 回傳 `0x838a9b9`，十進位 **137,931,193**
+
+<Aside type="note">
+WBNB 是把 BNB 包成 BEP-20／ERC-20 樣式代幣的正常合約，用來示範「怎麼讀一個大家都認得的合約」，和 EtherHiding 無關。以下選擇器已在本機用 Keccak-256 驗證：`name()`＝`0x06fdde03`、`symbol()`＝`0x95d89b41`、`decimals()`＝`0x313ce567`、`totalSupply()`＝`0x18160ddd`。
+</Aside>
+
+先問現在的區塊高度：
+
+```bash
+curl -sS -X POST https://bsc-dataseed.bnbchain.org \
+  -H 'Content-Type: application/json' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}'
+```
+
+實際回應：
+
+```json
+{"jsonrpc":"2.0","id":1,"result":"0x838a9b9"}
+```
+
+### 讀 name()：一個 ABI 編碼字串長什麼樣子
+
+```bash
+curl -sS -X POST https://bsc-dataseed.bnbchain.org \
+  -H 'Content-Type: application/json' \
+  --data '{"jsonrpc":"2.0","id":2,"method":"eth_call","params":[{"to":"0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c","data":"0x06fdde03"},"latest"]}'
+```
+
+實際回應（一行原文）：
+
+```json
+{"jsonrpc":"2.0","id":2,"result":"0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000b5772617070656420424e42000000000000000000000000000000000000000000"}
+```
+
+依 Solidity 的 ABI 規格，動態長度的字串會先對齊成每 32 個位元組（64 個十六進位字元）一塊：
+
+```text
+0x
+0000000000000000000000000000000000000000000000000000000000000020  ← 第 1 塊：偏移量 offset = 32
+000000000000000000000000000000000000000000000000000000000000000b  ← 第 2 塊：長度 length = 11
+5772617070656420424e42000000000000000000000000000000000000000000  ← 第 3 塊：資料，後面補 0
+```
+
+- **offset＝32**：表示「真正的字串內容，從回傳值的第 32 個位元組開始」（也就是略過第一塊之後）。
+- **length＝11**：後面有效資料有 11 個位元組。
+- **資料** `57 72 61 70 70 65 64 20 42 4e 42` 用 UTF-8 解讀是 **`Wrapped BNB`**，後面的 `00` 只是補齊到 32 位元組，不是名稱的一部分。
+
+同一時間再問 `symbol()`，結構相同，長度是 4，資料 `57 42 4e 42`，也就是 **`WBNB`**。
+
+### 讀 decimals() 與 totalSupply()：整數比較單純
+
+`decimals()` 回傳的是一個 uint，沒有 offset／length，整段 32 位元組就是數字：
+
+```json
+{"jsonrpc":"2.0","id":4,"result":"0x0000000000000000000000000000000000000000000000000000000000000012"}
+```
+
+`0x12`＝**18**。之後若要把發行量換算成「人看的單位」，就要除以 10<sup>18</sup>。
+
+`totalSupply()` 的實際回應：
+
+```json
+{"jsonrpc":"2.0","id":5,"result":"0x000000000000000000000000000000000000000000014b4403005c7bb7f3c560"}
+```
+
+十六進位 `0x14b4403005c7bb7f3c560` 等於十進位 `1564357900701333365966176`；除以 10<sup>18</sup> 約為 **1,564,357.90** 顆 WBNB。這是**該次查詢當下**的數值，會隨時間變動，請不要把它當成固定常數。
+
+### 查歷史狀態時，公開節點可能直接拒絕
+
+用同一個 `name()` 查詢區塊 `"0x1"`（創世後不久）：
+
+```json
+{"jsonrpc":"2.0","id":6,"error":{"code":-32000,"message":"missing trie node"}}
+```
+
+同一個端點上，連「當時最新區塊減 128」也回了相同的 `missing trie node`。這正是上一節說的：這台公開 RPC **不像歸檔節點那樣保存很舊的狀態**。錯誤訊息的用詞會依供應商而異，重點是——指定很舊的區塊參數時，不要假設一定查得到。
+
+### 模擬執行失敗時，會看到 error 而不是 result
+
+若呼叫需要「從某個地址轉出大量代幣」，但模擬時又沒有指定一個真的持有餘額的 `from`，合約可能在模擬中 `revert`。本站實測到的回應是：
+
+```json
+{"jsonrpc":"2.0","id":10,"error":{"code":3,"message":"execution reverted: 0x","data":"0x"}}
+```
+
+請把它理解成：**模擬失敗時，節點會用 `error` 告訴你「執行被中止」**，而不是回一段可以當成功結果來解讀的資料。不同合約、不同節點的 `message` 詳細程度不一樣。
+
+### 瀏覽器開發者工具裡，它長什麼樣子？
+
+你不一定要用 curl。打開瀏覽器的開發者工具（常見是 F12 或「檢查」）→ **Network（網路）** 分頁，再去使用一個會讀區塊鏈的正常網頁（例如區塊瀏覽器或錢包）。在篩選裡選 Fetch／XHR，找發到 `bsc-dataseed` 一類 RPC 網域的 **POST**：請求內容類型通常是 `application/json`，本體就是上面那種 `{"method":"eth_call", ...}` 的 JSON。這也是企業代理或 SOC 在日誌裡會看到的形狀。請只觀察自己有正當理由造訪的網站，不要為了練習去打開報告中的惡意頁面。
+
+### 其他寫法（本機未安裝，標明未實測）
+
+本機撰寫時沒有安裝 Foundry 的 `cast`，也沒有 ethers.js，因此下面兩段**沒有在本機跑過**，只是與上面 curl 等價的常見寫法，方便對照：
+
+```bash
+# Foundry cast（未實測）
+cast call 0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c "name()(string)" \
+  --rpc-url https://bsc-dataseed.bnbchain.org
+```
+
+```javascript
+// ethers.js v6（未實測）——底層同樣是 eth_call
+const provider = new ethers.JsonRpcProvider("https://bsc-dataseed.bnbchain.org");
+const abi = ["function name() view returns (string)"];
+const wbnb = new ethers.Contract(
+  "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+  abi,
+  provider
+);
+const name = await wbnb.name(); // 預期為 "Wrapped BNB"
+```
+
+## EtherHiding 為什麼愛用 eth_call？
+
+回到[第 4 章](../ch04-etherhiding/)的攻擊流程：被入侵網站上的小程式，不必付費、也不必拿錢包簽名，就能向公開 RPC 發出 `eth_call`，把合約裡「下一步要做什麼」讀回來。講義第 02 章把它寫成成本不對稱：
+
+- **寫入（攻擊者、次數很少）**：要付一點手續費，而且交易公開留在帳本上。
+- **讀取（受害端、次數可以很多）**：免費，而且鏈上沒有這次讀取的足跡。
+
+公開報告的用語也一致。Guardio Labs 指出 `eth_call` 是唯讀、免費的操作，**甚至不會被記錄在區塊鏈上**；Google GTIG 強調這讓取得惡意內容「既隱密又不用付手續費」。再加上大家都是經由少數公開 RPC 去讀，封鎖單一網域或單一合約往往不夠，但這些中介也因此成為[第 8 章](../ch08-defense/)與[附錄 B](../appendix/hunting/)所說的防守切入點。
+
+<Aside type="caution">
+以上只講「為什麼這個方法適合被濫用」。本頁**不會**對任何已報告的惡意合約發 `eth_call`，也不示範如何把惡意回傳值解成可執行內容。
+</Aside>
+
+## 偵測與防禦時該看什麼？
+
+因為讀取不上鏈，防守方幾乎**不可能**在區塊瀏覽器上看到「誰讀過」。要看的是網路與終端，而不是帳本本身。講義第 04 章與[附錄 B 狩獵清單](../appendix/hunting/)的方向可以整理成：
+
+1. **先看目的地**：一般員工的瀏覽器，是否連到公開 RPC 或測試網 RPC（例如文件中的 `bsc-dataseed*`、各種 `*-testnet*`）？
+2. **再看請求本體**：若代理或 TLS 檢查看得到 HTTP 內容，是否出現 `"method":"eth_call"`（以及 `eth_getStorageAt` 等讀取方法），`to` 是否為已知合約，`data`／`input` 開頭是否為已知選擇器？
+3. **搭配情境降誤報**：財務或 Web3 團隊的錢包、dApp、正常開發會合法產生大量 `eth_call`，應走允許清單。高訊號比較常是——一般員工剛瀏覽與加密貨幣無關的網站，接著就對 RPC 發 `eth_call`；或發起程序不是瀏覽器，而是暫存資料夾裡的 `node`、`powershell`。
+4. **不要只封鎖一家 RPC，也不要只盯 eth_call**：樣本常內建多家端點；較新的手法也可能改查交易資料或其他鏈的方法（見附錄 B）。
+5. **組織政策的取捨**：不需要區塊鏈的網段，把公開 RPC／測試網過濾掉，往往最划算；有業務需求的單位則用允許清單並分開調校，避免把正常查詢全部當惡意。
+
+這些是防禦與狩獵的**方向**，不是可直接套用到正式環境、不必調校的現成規則。
+
+<TermCards items={[
+  { t: 'JSON-RPC', d: '用 JSON 向遠端服務提問的約定。eth_call 就是其中一個方法名。' },
+  { t: 'eth_call', d: '在節點本機模擬執行合約：不上鏈、不花 gas、不用私鑰、不留讀取紀錄。' },
+  { t: 'eth_sendRawTransaction', d: '送出已簽名的交易，會上鏈、要付 gas、帳本留紀錄。' },
+  { t: 'data／input', d: '這次呼叫的 calldata，通常是選擇器加上參數。' },
+  { t: '區塊參數', d: '用哪一個時間點的狀態來模擬，例如 latest 或某個區塊號。' },
+  { t: 'archive node', d: '保存歷史狀態的歸檔節點；一般公開 RPC 查很舊的區塊常會失敗。' },
+  { t: 'result／error', d: '成功時 result 是 ABI 編碼的回傳值；失敗時則是 error。' },
+]} />
+
+<Takeaways items={[
+  'eth_call 是打電話問餘額：節點本機模擬、不上鏈、不收費、不用簽名、帳本不留這次讀取。',
+  '請求的核心是 to（哪個合約）加上 data／input（選擇器與參數）；成功時的 result 要依 ABI 解讀。',
+  '查很舊的區塊可能需要歸檔節點；公開 RPC 實測會回 missing trie node 這類錯誤。',
+  'EtherHiding 看中的是讀寫不對稱；防守要看 RPC 連線與請求本體，並小心誤報。',
+]} />
+
+<Quiz title="小測驗：eth_call" questions={[
+  { q: '下列哪一項是 eth_call 做得到、送出交易卻必然會發生的差異？', options: ['eth_call 一定要付 gas', 'eth_call 會在帳本留下讀取紀錄', 'eth_call 在節點本機模擬、不上鏈，也不需要私鑰', 'eth_call 只能由合約主人使用'], answer: 2, explain: 'ethereum.org 寫明它不會在區塊鏈上建立交易；也不需要簽名。' },
+  { q: 'eth_estimateGas 和 eth_call 最主要的差別是？', options: ['前者會上鏈，後者不會', '兩者都是模擬，但前者回傳估計要花的 gas，後者回傳函式的執行結果', '前者需要私鑰，後者不需要', '只有 eth_estimateGas 能讀合約'], answer: 1, explain: 'ethereum.org 指出 eth_estimateGas 同樣不會把交易加入區塊鏈，它估的是手續費。' },
+  { q: '請求裡的 data（或 input）欄位，通常代表什麼？', options: ['RPC 的網址', '選擇器加上依 ABI 編碼的參數', '錢包的私鑰', '區塊的時間戳'], answer: 1, explain: '這就是第 2 章說的 calldata。name() 沒有參數時，data 只會是選擇器 0x06fdde03。' },
+  { q: '用公開 RPC 指定一個很舊的區塊參數來做 eth_call，最可能發生什麼事？', options: ['一定能查到創世以來的所有狀態', '節點可能沒有舊狀態（本站實測見到 missing trie node），這種查詢通常需要歸檔節點', '會自動改成送出一筆交易', '會把你的錢包餘額扣款'], answer: 1, explain: 'ethereum.org 說明全節點通常只快取最近的狀態；本站對官方公開端點的實測也發生了 missing trie node。' },
+  { q: '在企業網路裡看到一筆 eth_call，應該怎麼解讀？', options: ['只要出現 eth_call 就一定是 EtherHiding', '先看是誰、用什麼程式、連到哪、data 裡是不是已知惡意合約或選擇器；Web3 與財務單位的正常查詢要另行允許', 'eth_call 在代理日誌裡一定看不到', '只要封鎖 Infura 一家就夠了'], answer: 1, explain: '附錄 B 與講義第 04 章都強調：高訊號來自情境組合，而不是「出現這三個英文字」本身。' },
+]} />
+
+<Sources items={[
+  { title: 'ethereum.org：JSON-RPC API（eth_call、eth_estimateGas、eth_sendTransaction、eth_sendRawTransaction、區塊參數）', url: 'https://ethereum.org/en/developers/docs/apis/json-rpc/' },
+  { title: 'ethereum.org：Archive nodes', url: 'https://ethereum.org/en/developers/docs/nodes-and-clients/archive-nodes/', note: '全節點通常只快取最近狀態，更早的狀態可能被修剪' },
+  { title: 'JSON-RPC 2.0 規格（jsonrpc、id、error）', url: 'https://www.jsonrpc.org/specification' },
+  { title: 'BNB Chain：JSON-RPC Endpoint（BSC 主網公開 RPC）', url: 'https://docs.bnbchain.org/bnb-smart-chain/developers/json_rpc/json-rpc-endpoint/' },
+  { title: 'Solidity：Contract ABI Specification', url: 'https://docs.soliditylang.org/en/latest/abi-spec.html', note: '動態字串的 offset／length／data 編碼' },
+  { title: 'PancakeSwap Extended 代幣清單（WBNB、chainId 56）', url: 'https://tokens.pancakeswap.finance/pancakeswap-extended.json' },
+  { title: 'Guardio Labs：“EtherHiding”（2023-10-13）', url: 'https://guard.io/labs/etherhiding-hiding-web2-malicious-code-in-web3-smart-contracts', note: 'eth_call 唯讀、免費、不記錄在鏈上' },
+  { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding', note: '取得惡意內容既隱密又不用付手續費' },
+  { title: 'SoL 課程講義（未公開）：第 02 章（讀寫不對稱、eth_call 為何難追）、第 04 章（網路偵測）' },
+]} />

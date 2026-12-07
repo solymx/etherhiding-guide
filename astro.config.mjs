@@ -29,6 +29,7 @@ export default defineConfig({
         { label: '基礎觀念', items: [
           { label: '第 1 章　網站被入侵是怎麼回事？', slug: 'ch01-website-compromise' },
           { label: '第 2 章　區塊鏈與智慧合約白話版', slug: 'ch02-blockchain-basics' },
+          { label: '補充：eth_call 詳解與使用', slug: 'eth-call' },
           { label: '第 3 章　死信箱與 C2', slug: 'ch03-dead-drop' },
         ]},
         { label: '攻擊怎麼運作', items: [
