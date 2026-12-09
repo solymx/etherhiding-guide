@@ -50,13 +50,20 @@ import { Aside, Steps } from '@astrojs/starlight/components';
   - Unit 42 整理供應鏈 C2 的**三代譜系**（見下表）；
   - Talos 記錄北韓相關 UAT-12643 用 **Solana memo**。
 
-Unit 42（2026-10-07）的三階段整理：
+Unit 42（[2026-10-07 發表，2026-12-02 更新](https://unit42.paloaltonetworks.com/web3-cloud-supply-chain-attacks/)）的三階段整理：
 
 | 階段 | 名稱 | 白話說明 | 對防守方的影響 |
 | --- | --- | --- | --- |
 | 1 | EtherHiding | 把 C2 存在**合約的資料**裡，用 `eth_call` 讀 | 查詢裡會出現固定的合約位址，可以被封鎖 |
 | 2 | <Term d="Transaction Data Hiding：把加密的 C2 資料放在一般交易附帶的資料欄位，而不是合約裡；可以跨多條鏈備援。">TxDataHiding</Term> | 把 C2 放在**一般交易附帶的資料**裡，可以跨 TRON、Aptos、BSC 等多條鏈 | 某條鏈被盯，就到另一條鏈發新交易 |
-| 3 | <Term d="Unit 42 命名的手法：惡意程式查詢攻擊者錢包最新一筆「零金額、零資料」的交易，直接從收款地址的數字裡算出 C2 的 IP。">NullReceiver</Term> | 交易**沒有金額、沒有資料**，C2 的 IP 直接藏在「收款地址」那串數字裡 | 沒有程式碼或網域字串可以檢查 |
+| 3 | <Term d="OpenSourceMalware 公開使用的名稱（Ransom-ISAC 稱之為 HashHiding）：惡意程式查詢攻擊者錢包最新一筆「零金額、零資料」的交易，直接從收款地址的數字裡算出 C2 的 IP。">NullReceiver</Term> | 交易**沒有金額、沒有資料**，C2 的 IP 直接藏在「收款地址」那串數字裡 | 沒有程式碼或網域字串可以檢查 |
+
+<Aside type="note" title="TxDataHiding 這個名字是誰取的？">
+- **最早的公開來源**：目前查得到最早使用 TxDataHiding 這個名字的，是 Ransom-ISAC 在 **2025-10-20** 發表的[〈Cross-Chain TxDataHiding Crypto Heist: A Very Chainful Process〉第 1 篇](https://ransom-isac.org/blog/cross-chain-txdatahiding-crypto-heist/)。原文寫道：「We were the first to identify and report this technique, which we've dubbed "Cross-Chain TxDataHiding".」意思是「我們是最先發現並公開報告這個手法的，我們把它命名為『跨鏈 TxDataHiding』」（Cross-Chain 是「跨鏈」，簡稱 XCTDH）。TxDataHiding 則是「Transaction Data Hiding」的縮寫，字面意思是「把資料藏在交易裡」。
+- **Unit 42 有註明出處**：Unit 42（2026-10-07 發表，2026-12-02 更新）在第 2 階段寫「Popularized under the TxDataHiding taxonomy」，意思是「以 TxDataHiding 這個分類名稱廣為人知」，而且「TxDataHiding」這個詞本身就連到 Ransom-ISAC 第 1 篇；文末的 Additional Resources（其他參考資料）也列出了這篇。
+- **兩家講的範圍不太一樣**：Ransom-ISAC 指的是把**整段惡意程式**藏進交易的 calldata（交易附帶資料），惡意程式把這段資料讀出來、解密後直接執行。Ransom-ISAC 在 [2026-09-25 的文章](https://ransom-isac.org/blog/xctdh-adopts-hash-hiding/)裡說得更明白：TxDataHiding 傳送的是「payloads（full malware code）」，也就是完整的惡意程式碼。Unit 42 則寫攻擊者把「encrypted C2 payloads」（加密的 C2 資料）放進交易的 input data，並說攻擊者可以藉此「updating global C2 endpoints instantly」（立刻更新全域的 C2 端點）；Unit 42 沒有明說這段資料是整段程式還是只有 C2 位址。所以讀報告時要留意各家說的「藏了什麼」不一定一樣。
+- **NullReceiver 的另一個名字**：第三階段的 NullReceiver，是 [OpenSourceMalware 在 2026-08-02](https://opensourcemalware.com/blog/nullreceiver-dprk-c2-technique) 公開使用的名稱。Ransom-ISAC 在 2026-09-25 的文章裡說，它描述的收款地址編碼方式「was also documented publicly as NullReceiver by OpenSourceMalware」，並寫「We credit that work for the technique and the name」（這個手法和名稱要歸功於 OpenSourceMalware）；但 Ransom-ISAC 自己把這個管道稱為 **Hash Hiding**（HashHiding）。所以 **NullReceiver（OpenSourceMalware 的叫法）＝ HashHiding（Ransom-ISAC 的叫法）**，指的是同一種手法。
+</Aside>
 
 ## 7.5　2023 vs 2026 對照
 
@@ -97,7 +104,10 @@ Unit 42（2026-10-07）的三階段整理：
 ]} />
 
 <Sources items={[
-  { title: 'Unit 42：Evolution of Web3 in Cloud Supply Chain Attacks（2026-10-07）', url: 'https://unit42.paloaltonetworks.com/web3-cloud-supply-chain-attacks/' },
+  { title: 'Unit 42：Evolution of Web3 in Cloud Supply Chain Attacks（2026-10-07 發表，2026-12-02 更新）', url: 'https://unit42.paloaltonetworks.com/web3-cloud-supply-chain-attacks/' },
+  { title: 'Ransom-ISAC：Cross-Chain TxDataHiding Crypto Heist: A Very Chainful Process（Part 1，2025-10-20）', url: 'https://ransom-isac.org/blog/cross-chain-txdatahiding-crypto-heist/' },
+  { title: 'Ransom-ISAC：XCTDH Adopts Hash Hiding（2026-09-25）', url: 'https://ransom-isac.org/blog/xctdh-adopts-hash-hiding/' },
+  { title: "OpenSourceMalware：NullReceiver's Blank Crypto Transfers Solves the Challenges of EtherHiding（2026-08-02）", url: 'https://opensourcemalware.com/blog/nullreceiver-dprk-c2-technique' },
   { title: 'Google GTIG：UNC5142（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/unc5142-etherhiding-distribute-malware' },
   { title: 'Google GTIG：DPRK Adopts EtherHiding（2025-10-16）', url: 'https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding' },
   { title: 'Cisco Talos（2026-11-18）', url: 'https://blog.talosintelligence.com/the-challenge-of-defending-against-bulletproof-dead-drops-on-public-blockchains/' },

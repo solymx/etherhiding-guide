@@ -22,6 +22,7 @@ description: 本站引用的所有公開報告，依類型整理並附中文說�
 | [Google GTIG／Mandiant：UNC5142 Leverages EtherHiding（2025-10-16）](https://cloud.google.com/blog/topics/threat-intelligence/unc5142-etherhiding-distribute-malware) | 約 14,000 個被注入網頁；2024-11 起三層合約；每次更新約 0.25～1.50 美元 |
 | [Google GTIG：DPRK Adopts EtherHiding（2025-10-16）](https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding) | 北韓相關 UNC5342 自 2025-02 採用；假面試；第一個被觀察到採用的國家級行為者 |
 | [Microsoft Threat Intelligence：Think before you Click(Fix)（2025-08-21）](https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/) | ClickFix 自 2024 年初興起；手法與防禦建議 |
+| [Ransom-ISAC：Cross-Chain TxDataHiding Crypto Heist: A Very Chainful Process（Part 1，2025-10-20）](https://ransom-isac.org/blog/cross-chain-txdatahiding-crypto-heist/) | 目前查得到最早使用 TxDataHiding 這個名稱的文章；Ransom-ISAC 自稱最先發現並命名 Cross-Chain TxDataHiding（XCTDH）；把惡意程式藏在交易 calldata，用 TRON／Aptos 當索引、BSC 放程式；系列另有[第 2 篇](https://ransom-isac.org/blog/cross-chain-txdatahiding-crypto-heist-part-2/)（2025-10-27）、[第 3 篇](https://ransom-isac.org/blog/cross-chain-txdatahiding-crypto-heist-part-3/)（2025-11-13）、[第 4 篇](https://ransom-isac.org/blog/cross-chain-txdatahiding-crypto-heist-part-4/)（2025-12-08） |
 | [Socket：Massive npm malware campaign leverages Ethereum smart contracts（2024-10-31）](https://socket.dev/blog/massive-npm-malware-campaign-leverages-ethereum-smart-contracts) | npm 惡意套件用以太坊合約藏 C2 |
 | [Kaspersky Securelist：Tsundere botnet（2025-11-20）](https://securelist.com/tsundere-node-js-botnet-uses-ethereum-blockchain/117979/) | Node.js 殭屍網路從以太坊取得 C2 |
 | [Koi Security／Palo Alto Networks：GlassWorm（2025-10-18）](https://www.paloaltonetworks.com/blog/security-operations/glassworm-first-self-propagating-worm-using-invisible-code-hits-openvsx-marketplace/) | VS Code／OpenVSX 擴充套件蠕蟲，用 Solana memo 存資料 |
@@ -39,7 +40,9 @@ description: 本站引用的所有公開報告，依類型整理並附中文說�
 | [Netskope Threat Labs：Malware on the Blockchain — New WebRTC Twist（2026-08-31）](https://threatlabs.netskope.com/blog/2026/09/malware-on-the-blockchain-an-ongoing-campaigns-new-webrtc-twist) | 5,400 多個網站、2,200 多個組織；WebRTC 變種；封鎖整個測試網 RPC 池 |
 | [GuidePoint Security：EtherHiding Exposed](https://www.guidepointsecurity.com/blog/etherhiding-exposed-deep-dive/) | Polygon FakeCaptcha 活動；9 個 Polygon RPC |
 | [Chainalysis：EtherHiding & Blockchain Dead Drops（2026-09-17）](https://www.chainalysis.com/blog/etherhiding-blockchain-dead-drops/) | 提出 BDD 分類；增幅數字為 Chainalysis 自身統計 |
-| [Unit 42：Evolution of Web3 in Cloud Supply Chain Attacks（2026-10-07）](https://unit42.paloaltonetworks.com/web3-cloud-supply-chain-attacks/) | 三個演化階段；ChainDrop；NullReceiver 等手法 |
+| [Ransom-ISAC：XCTDH Adopts Hash Hiding（2026-09-25）](https://ransom-isac.org/blog/xctdh-adopts-hash-hiding/) | 同一個 XCTDH 活動新增的管道：把 C2 的 IP 與連接埠編碼在以太坊空白轉帳的收款地址裡；Ransom-ISAC 稱之為 Hash Hiding，並註明 OpenSourceMalware 稱之為 NullReceiver |
+| [OpenSourceMalware：NullReceiver's Blank Crypto Transfers Solves the Challenges of EtherHiding（2026-08-02）](https://opensourcemalware.com/blog/nullreceiver-dprk-c2-technique) | NullReceiver 名稱的公開來源：C2 IP 藏在零金額、零資料以太坊轉帳的收款地址裡 |
+| [Unit 42：Evolution of Web3 in Cloud Supply Chain Attacks（2026-10-07 發表，2026-12-02 更新）](https://unit42.paloaltonetworks.com/web3-cloud-supply-chain-attacks/) | 三個演化階段；ChainDrop；NullReceiver 等手法 |
 | [Cisco Talos：Bulletproof dead drops on public blockchains（2026-11-18）](https://blog.talosintelligence.com/the-challenge-of-defending-against-bulletproof-dead-drops-on-public-blockchains/) | 為什麼難防；Solana、TRON 案例；SOC 建議 |
 
 ## D.4　標準與基礎知識
